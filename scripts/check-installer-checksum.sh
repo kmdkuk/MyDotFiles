@@ -18,6 +18,7 @@ if [ "$expected" != "$actual" ]; then
     echo "  url:      $url" >&2
     echo "  expected: $expected" >&2
     echo "  actual:   $actual" >&2
+    echo "Update the sha256 in bin/install-tools (the official value is in the aqua-installer release notes)." >&2
     exit 1
 fi
 echo "OK: aqua-installer checksum matches ($url)"
