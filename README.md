@@ -72,6 +72,7 @@ Total duration: 0.4139s
 winget/choco/scoop のどれにも存在しないため、Windows再セットアップ時は以下を手動で入れ直す。
 
 - **LDPlayer**: <https://www.ldplayer.net/> から公式インストーラーを取得してインストール。
+- **AVerMedia GC551(GC550 PLUS)ドライバ**: <https://www.avermedia.co.jp/product-detail/GC551> の「GC550 PLUS ドライバ(PC版)」をダウンロードしてインストール。
 
 ## .gemini
 
