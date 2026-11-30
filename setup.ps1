@@ -35,9 +35,20 @@ New-Item -Force -Type SymbolicLink $HOME\.config\wezterm\keybinds.lua -Value ${D
 
 # Powershell profile
 Write-Output "Powershell profile"
-New-Item -Force -Type SymbolicLink $HOME\Documents\WindowsPowerShell\Microsoft.VSCode_profile.ps1 -Value ${DOTFILES_HOME}\windows\Microsoft.PowerShell_profile.ps1
-New-Item -Force -Type SymbolicLink $HOME\Documents\PowerShell\Microsoft.PowerShell_profile.ps1 -Value ${DOTFILES_HOME}\windows\Microsoft.PowerShell_profile.ps1
-New-Item -Force -Type SymbolicLink $HOME\Documents\WindowsPowerShell\Microsoft.Powershell_profile.ps1 -Value ${DOTFILES_HOME}\windows\Microsoft.PowerShell_profile.ps1
+# Documents may be redirected (e.g. OneDrive), so don't assume $HOME\Documents.
+$ProfileProject = ${DOTFILES_HOME} + "\windows\Microsoft.PowerShell_profile.ps1"
+$RedirectedDocs = [Environment]::ExpandEnvironmentVariables((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders' -ErrorAction SilentlyContinue).Personal)
+$DocumentsDirs = @("$HOME\Documents", $RedirectedDocs, [Environment]::GetFolderPath("MyDocuments")) |
+    Where-Object { ![string]::IsNullOrWhiteSpace($_) -and $_ -notmatch '^%' } | Select-Object -Unique
+foreach ($Docs in $DocumentsDirs) {
+    foreach ($Target in @(
+            "$Docs\WindowsPowerShell\Microsoft.VSCode_profile.ps1",
+            "$Docs\WindowsPowerShell\Microsoft.PowerShell_profile.ps1",
+            "$Docs\PowerShell\Microsoft.PowerShell_profile.ps1")) {
+        New-Item -Force -ItemType Directory (Split-Path $Target) | Out-Null
+        New-Item -Force -Type SymbolicLink $Target -Value $ProfileProject
+    }
+}
 
 # Install tools
 $NO_INSTALL = $env:NO_INSTALL
@@ -58,9 +69,18 @@ if ($NO_INSTALL -eq "0") {
     # Scoop
     # https://scoop.sh/
     if (!(Get-Command scoop -ErrorAction SilentlyContinue)) {
-        Write-Output "Installing Scoop..."
-        Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
-        Invoke-RestMethod -Uri https://get.scoop.sh | Invoke-Expression
+        # Scoop refuses to be installed as administrator, so de-elevate when needed.
+        $ScoopInstall = Join-Path ${DOTFILES_HOME} "windows\app\scoop\scoop-install.ps1"
+        $IsAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+        if ($IsAdmin) {
+            & (Join-Path ${DOTFILES_HOME} "windows\scripts\invoke-unelevated.ps1") -ScriptPath $ScoopInstall
+        }
+        else {
+            & $ScoopInstall
+        }
+
+        # Make scoop available in the current session
+        $env:PATH = "$HOME\scoop\shims;$env:PATH"
     }
 
     # Import packages

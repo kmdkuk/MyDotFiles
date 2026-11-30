@@ -3,6 +3,16 @@ $ErrorActionPreference = "Stop"
 $ScriptRoot = $PSScriptRoot
 $ConfigPath = Join-Path $ScriptRoot "packages.json"
 
+# Scoop should run as a standard user; re-run this script de-elevated if needed.
+$IsAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+if ($IsAdmin) {
+    & (Join-Path $ScriptRoot "..\..\scripts\invoke-unelevated.ps1") -ScriptPath $PSCommandPath
+    exit $LASTEXITCODE
+}
+
+# Pick up shims installed earlier in this session's parent
+$env:PATH = "$HOME\scoop\shims;$env:PATH"
+
 if (!(Get-Command scoop -ErrorAction SilentlyContinue)) {
     Write-Warning "Scoop command is not found. Skipping."
     exit 0
