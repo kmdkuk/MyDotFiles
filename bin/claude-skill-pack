@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Pack a skill from ~/.claude/skills into a zip for uploading to claude.ai.
+# The skills dir is a link to MyDotFiles-private, which is the source of truth;
+# the claude.ai copy is only a distribution target, so edit there and re-upload
+# instead of editing on claude.ai.
+#
+# usage: claude-skill-pack <skill-name> [output-dir]
+
+set -euo pipefail
+
+skills_dir=${CLAUDE_SKILLS_DIR:-${HOME}/.claude/skills}
+
+if [ -z "${1:-}" ]; then
+    echo "usage: $(basename "$0") <skill-name> [output-dir]" >&2
+    echo "skills:" >&2
+    ls "${skills_dir}" >&2
+    exit 1
+fi
+
+name=$1
+out_dir=${2:-${PWD}}
+src=${skills_dir}/${name}
+
+if [ ! -f "${src}/SKILL.md" ]; then
+    echo "not found: ${src}/SKILL.md" >&2
+    exit 1
+fi
+
+out=$(cd "${out_dir}" && pwd)/${name}.zip
+rm -f "${out}"
+if command -v zip >/dev/null 2>&1; then
+    (cd "${skills_dir}" && zip -qr "${out}" "${name}" -x '*/.DS_Store')
+else
+    # fallback when zip is not installed
+    (cd "${skills_dir}" && python3 -c '
+import os, sys, zipfile
+out, name = sys.argv[1], sys.argv[2]
+with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+    for root, _, files in os.walk(name):
+        for f in sorted(files):
+            if f != ".DS_Store":
+                z.write(os.path.join(root, f))
+' "${out}" "${name}")
+fi
+echo "${out}"
