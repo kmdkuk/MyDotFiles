@@ -103,9 +103,11 @@ if ($NO_INSTALL -eq "0") {
     # https://scoop.sh/
     if (!(Get-Command scoop -ErrorAction SilentlyContinue)) {
         # Scoop refuses to be installed as administrator, so de-elevate when needed.
+        # On CI (non-interactive runner) runas cannot de-elevate, so scoop-install.ps1
+        # installs with -RunAsAdmin there instead.
         $ScoopInstall = Join-Path ${DOTFILES_HOME} "windows\app\scoop\scoop-install.ps1"
         $IsAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
-        if ($IsAdmin) {
+        if ($IsAdmin -and !$env:CI) {
             & (Join-Path ${DOTFILES_HOME} "windows\scripts\invoke-unelevated.ps1") -ScriptPath $ScoopInstall
         }
         else {
