@@ -4,8 +4,9 @@ $ScriptRoot = $PSScriptRoot
 $ConfigPath = Join-Path $ScriptRoot "packages.json"
 
 # Scoop should run as a standard user; re-run this script de-elevated if needed.
+# Skipped on CI, where runas cannot de-elevate from the non-interactive runner.
 $IsAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
-if ($IsAdmin) {
+if ($IsAdmin -and !$env:CI) {
     & (Join-Path $ScriptRoot "..\..\scripts\invoke-unelevated.ps1") -ScriptPath $PSCommandPath
     exit $LASTEXITCODE
 }
