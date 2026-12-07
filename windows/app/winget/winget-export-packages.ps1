@@ -32,9 +32,17 @@ $ExtraWingetPackageIds = @(
     "Devolutions.UniGetUI" # not picked up by `winget export`; confirmed via `winget list --id`
 )
 
+# Packages managed by Scoop whose Scoop install registers an ARP entry, which
+# `winget export` then mis-attributes to winget. Exclude them so `winget import`
+# does not install a duplicate on a fresh machine.
+$ExcludeWingetPackageIds = @(
+    "AutoHotkey.AutoHotkey" # installed via scoop (extras/autohotkey)
+)
+
 Write-Output "Sorting packages by PackageIdentifier..."
 foreach ($source in $Sources) {
     if ($source.SourceDetails.Name -eq "winget") {
+        $source.Packages = @($source.Packages | Where-Object { $ExcludeWingetPackageIds -notcontains $_.PackageIdentifier })
         $ExistingIds = $source.Packages | ForEach-Object { $_.PackageIdentifier }
         foreach ($ExtraId in $ExtraWingetPackageIds) {
             if ($ExistingIds -notcontains $ExtraId) {

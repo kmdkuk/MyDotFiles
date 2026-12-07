@@ -1,6 +1,6 @@
 {
   "$schema": "https://aka.ms/winget-packages.schema.2.0.json",
-  "CreationDate": "2026-11-04T19:22:54.81+09:00",
+  "CreationDate": "2026-12-08T03:36:56.31+09:00",
   "Sources": [
     {
       "Packages": [
@@ -8,7 +8,16 @@
           "PackageIdentifier": "AgileBits.1Password"
         },
         {
+          "PackageIdentifier": "Anthropic.Claude"
+        },
+        {
           "PackageIdentifier": "Chocolatey.Chocolatey"
+        },
+        {
+          "PackageIdentifier": "Devolutions.UniGetUI"
+        },
+        {
+          "PackageIdentifier": "Discord.Discord"
         },
         {
           "PackageIdentifier": "Docker.DockerDesktop"
@@ -53,6 +62,9 @@
           "PackageIdentifier": "Microsoft.PowerShell"
         },
         {
+          "PackageIdentifier": "Microsoft.PowerToys"
+        },
+        {
           "PackageIdentifier": "Microsoft.UI.Xaml.2.8"
         },
         {
@@ -83,6 +95,12 @@
           "PackageIdentifier": "Microsoft.VCRedist.2015+.x86"
         },
         {
+          "PackageIdentifier": "Microsoft.VisualStudioCode"
+        },
+        {
+          "PackageIdentifier": "Microsoft.WindowsAppRuntime.1.6"
+        },
+        {
           "PackageIdentifier": "Microsoft.WindowsAppRuntime.1.7"
         },
         {
@@ -92,13 +110,25 @@
           "PackageIdentifier": "Microsoft.WindowsAppRuntime.2"
         },
         {
+          "PackageIdentifier": "Microsoft.WindowsTerminal"
+        },
+        {
           "PackageIdentifier": "Microsoft.WSL"
         },
         {
           "PackageIdentifier": "Mojang.MinecraftLauncher"
         },
         {
+          "PackageIdentifier": "Mozilla.Firefox"
+        },
+        {
+          "PackageIdentifier": "Notion.Notion"
+        },
+        {
           "PackageIdentifier": "Nvidia.PhysX"
+        },
+        {
+          "PackageIdentifier": "Obsidian.Obsidian"
         },
         {
           "PackageIdentifier": "Oracle.JDK.25"
@@ -107,13 +137,13 @@
           "PackageIdentifier": "Overwolf.CurseForge"
         },
         {
+          "PackageIdentifier": "Spotify.Spotify"
+        },
+        {
           "PackageIdentifier": "SteelSeries.GG"
         },
         {
           "PackageIdentifier": "Surfshark.Surfshark"
-        },
-        {
-          "PackageIdentifier": "Unity.Unity.2020"
         },
         {
           "PackageIdentifier": "Unity.UnityHub"
@@ -132,10 +162,16 @@
     {
       "Packages": [
         {
+          "PackageIdentifier": "9NF8H0H7WMLT"
+        },
+        {
           "PackageIdentifier": "9NTRHF51WGGB"
         },
         {
           "PackageIdentifier": "9PFXXSHC64H3"
+        },
+        {
+          "PackageIdentifier": "9PGZKJC81Q7J"
         }
       ],
       "SourceDetails": {
