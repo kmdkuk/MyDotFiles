@@ -58,6 +58,8 @@ Total duration: 0.4139s
 - **chocolatey**: winget ではまかないきれないもの
 - **scoop**: 開発環境に必要な CLI
 
+アプリ自身にアップデート機能があるもの（Claude、Chrome、Discord、VSCode など）は、なるべく winget で入れる。scoop で入れるとアプリの自己更新と `scoop update` が競合し、バージョンのずれや persist まわりの不整合が起きやすいため。
+
 ### Linux
 
 - **aqua**: 基本的なパッケージマネージャ。なるべくこれで完結させる。

@@ -3,287 +3,238 @@
     {
       "Name": "extras",
       "Source": "https://github.com/ScoopInstaller/Extras",
-      "Updated": "2026-11-05T01:26:24+09:00",
-      "Manifests": 2454
+      "Updated": "2026-12-08T01:26:27+09:00",
+      "Manifests": 2482
     },
     {
       "Name": "main",
-      "Source": "https://github.com/ScoopInstaller/Main",
-      "Updated": "2026-11-04T17:25:16+09:00",
-      "Manifests": 1704
+      "Source": "https://github.com/ScoopInstaller/Main.git",
+      "Updated": "2026-12-08T02:02:54+09:00",
+      "Manifests": 1742
     },
     {
       "Name": "nerd-fonts",
       "Source": "https://github.com/matthewjberger/scoop-nerd-fonts",
-      "Updated": "2026-10-25T13:05:48+09:00",
+      "Updated": "2026-11-27T08:37:52+09:00",
       "Manifests": 367
     }
   ],
   "apps": [
     {
       "Name": "7zip",
-      "Version": "26.05",
+      "Version": "26.06",
       "Source": "main",
-      "Updated": "2026-11-03T21:23:13.2394571+09:00",
+      "Updated": "2026-11-11T21:38:25.4163793+09:00",
       "Info": ""
     },
     {
       "Name": "anki",
-      "Version": "26.09.4",
+      "Version": "26.09.5",
       "Source": "extras",
-      "Updated": "2026-11-05T00:00:00.0000000+09:00",
+      "Updated": "2026-12-04T15:39:37.6124806+09:00",
+      "Info": ""
+    },
+    {
+      "Name": "antigravity",
+      "Version": "2.38.0",
+      "Source": "extras",
+      "Updated": "2026-12-08T03:00:10.2774914+09:00",
       "Info": ""
     },
     {
       "Name": "aria2",
       "Version": "1.37.0-1",
       "Source": "main",
-      "Updated": "2026-01-14T06:27:44.8082732+09:00",
+      "Updated": "2026-11-05T07:55:45.3070392+09:00",
       "Info": ""
     },
     {
       "Name": "autohotkey",
-      "Version": "2.0.31",
+      "Version": "2.0.33",
       "Source": "extras",
-      "Updated": "2026-11-05T00:00:00.0000000+09:00",
+      "Updated": "2026-11-30T00:22:47.1816124+09:00",
       "Info": ""
     },
     {
       "Name": "calibre",
-      "Version": "9.17.0",
+      "Version": "9.20.0",
       "Source": "extras",
-      "Updated": "2026-11-05T00:00:00.0000000+09:00",
-      "Info": ""
-    },
-    {
-      "Name": "claude",
-      "Version": "4.16336.0",
-      "Source": "extras",
-      "Updated": "2026-11-05T00:00:00.0000000+09:00",
+      "Updated": "2026-12-04T15:41:14.0029014+09:00",
       "Info": ""
     },
     {
       "Name": "claude-code",
-      "Version": "2.1.318",
+      "Version": "2.1.337",
       "Source": "main",
-      "Updated": "2026-11-05T00:00:00.0000000+09:00",
+      "Updated": "2026-12-08T03:00:30.5208255+09:00",
+      "Info": ""
+    },
+    {
+      "Name": "crystaldiskinfo",
+      "Version": "9.9.5",
+      "Source": "extras",
+      "Updated": "2026-11-18T09:54:41.2832702+09:00",
       "Info": ""
     },
     {
       "Name": "dark",
       "Version": "3.14.1",
       "Source": "main",
-      "Updated": "2026-01-14T05:58:39.0523895+09:00",
+      "Updated": "2026-11-05T07:56:43.3478581+09:00",
       "Info": ""
     },
     {
-      "Name": "discord",
-      "Version": "1.0.9259-28",
-      "Source": "extras",
-      "Updated": "2026-11-05T00:00:00.0000000+09:00",
+      "Name": "ffmpeg",
+      "Version": "9.1",
+      "Source": "main",
+      "Updated": "2026-12-01T16:08:03.3537294+09:00",
       "Info": ""
     },
     {
       "Name": "gh",
-      "Version": "2.103.3",
+      "Version": "2.106.1",
       "Source": "main",
-      "Updated": "2026-11-03T21:23:15.9947192+09:00",
-      "Info": ""
-    },
-    {
-      "Name": "firefox",
-      "Version": "159.0.1",
-      "Source": "extras",
-      "Updated": "2026-11-05T00:00:00.0000000+09:00",
+      "Updated": "2026-12-04T15:42:00.9523919+09:00",
       "Info": ""
     },
     {
       "Name": "ghq",
-      "Version": "1.11.2",
+      "Version": "1.12.0",
       "Source": "main",
-      "Updated": "2026-11-03T21:23:17.9363243+09:00",
+      "Updated": "2026-11-05T07:56:58.9957706+09:00",
       "Info": ""
     },
     {
       "Name": "git",
-      "Version": "2.56.0.4",
+      "Version": "2.56.1.2",
       "Source": "main",
-      "Updated": "2026-11-03T21:24:01.2095302+09:00",
+      "Updated": "2026-12-01T12:59:58.683676+09:00",
       "Info": ""
     },
     {
       "Name": "go",
-      "Version": "1.27.3",
+      "Version": "1.27.4",
       "Source": "main",
-      "Updated": "2026-11-03T21:25:39.9080443+09:00",
+      "Updated": "2026-11-11T21:44:46.3053676+09:00",
       "Info": ""
     },
     {
       "Name": "gpu-z",
-      "Version": "2.71.0",
+      "Version": "2.72.0",
       "Source": "extras",
-      "Updated": "2026-11-05T00:00:00.0000000+09:00",
+      "Updated": "2026-11-20T04:31:30.4808762+09:00",
       "Info": ""
     },
     {
       "Name": "hub",
       "Version": "2.14.2",
       "Source": "main",
-      "Updated": "2026-01-14T20:47:51.3485207+09:00",
+      "Updated": "2026-11-05T07:57:42.4851465+09:00",
       "Info": ""
     },
     {
       "Name": "hwmonitor",
       "Version": "1.68",
       "Source": "extras",
-      "Updated": "2026-11-05T00:00:00.0000000+09:00",
+      "Updated": "2026-11-05T07:57:47.2506296+09:00",
       "Info": ""
     },
     {
       "Name": "jj",
-      "Version": "0.46.0",
+      "Version": "0.48.0",
       "Source": "main",
-      "Updated": "2026-11-03T21:25:42.6214736+09:00",
+      "Updated": "2026-12-04T15:42:03.9804358+09:00",
       "Info": ""
     },
     {
       "Name": "jq",
       "Version": "1.8.2",
       "Source": "main",
-      "Updated": "2026-09-24T01:11:03.8097145+09:00",
+      "Updated": "2026-11-05T07:57:50.2872611+09:00",
       "Info": ""
     },
     {
       "Name": "nodejs-lts",
-      "Version": "26.13.0",
+      "Version": "26.14.0",
       "Source": "main",
-      "Updated": "2026-11-03T21:26:03.0886324+09:00",
-      "Info": ""
-    },
-    {
-      "Name": "notion",
-      "Version": "7.42.1",
-      "Source": "extras",
-      "Updated": "2026-11-05T00:00:00.0000000+09:00",
+      "Updated": "2026-12-01T13:00:13.7574414+09:00",
       "Info": ""
     },
     {
       "Name": "obs-studio",
-      "Version": "33.0.1",
+      "Version": "33.0.3",
       "Source": "extras",
-      "Updated": "2026-11-05T00:00:00.0000000+09:00",
-      "Info": ""
-    },
-    {
-      "Name": "obsidian",
-      "Version": "1.15.0",
-      "Source": "extras",
-      "Updated": "2026-11-05T00:00:00.0000000+09:00",
+      "Updated": "2026-11-30T00:24:59.4554224+09:00",
       "Info": ""
     },
     {
       "Name": "peco",
       "Version": "0.6.0",
       "Source": "main",
-      "Updated": "2026-11-03T21:26:04.754422+09:00",
-      "Info": ""
-    },
-    {
-      "Name": "powertoys",
-      "Version": "0.102.3001.0",
-      "Source": "extras",
-      "Updated": "2026-11-05T00:00:00.0000000+09:00",
+      "Updated": "2026-11-05T07:58:27.6094164+09:00",
       "Info": ""
     },
     {
       "Name": "python",
       "Version": "3.15.2",
       "Source": "main",
-      "Updated": "2026-11-03T21:27:09.4808352+09:00",
+      "Updated": "2026-11-05T07:59:25.8679586+09:00",
       "Info": ""
     },
     {
       "Name": "scoop-search",
       "Version": "2.1.0",
       "Source": "main",
-      "Updated": "2026-06-01T15:42:26.7818481+09:00",
+      "Updated": "2026-11-05T07:59:27.3228462+09:00",
       "Info": ""
     },
     {
       "Name": "SourceCodePro-NF",
       "Version": "3.5.1",
       "Source": "nerd-fonts",
-      "Updated": "2026-11-04T19:21:17.1658365+09:00",
-      "Info": ""
-    },
-    {
-      "Name": "spotify",
-      "Version": "1.3.6.1921.g7086c071a617",
-      "Source": "extras",
-      "Updated": "2026-11-05T00:00:00.0000000+09:00",
+      "Updated": "2026-11-05T07:59:30.5155592+09:00",
       "Info": ""
     },
     {
       "Name": "starship",
-      "Version": "1.27.0",
+      "Version": "1.28.0",
       "Source": "main",
-      "Updated": "2026-11-03T21:27:11.1881705+09:00",
+      "Updated": "2026-12-08T03:00:46.52384+09:00",
       "Info": ""
     },
     {
       "Name": "sumatrapdf",
       "Version": "3.6.1",
       "Source": "extras",
-      "Updated": "2026-11-05T00:00:00.0000000+09:00",
-      "Info": ""
-    },
-    {
-      "Name": "unigetui",
-      "Version": "2026.3.3",
-      "Source": "extras",
-      "Updated": "2026-11-05T00:00:00.0000000+09:00",
+      "Updated": "2026-11-05T07:59:51.2372282+09:00",
       "Info": ""
     },
     {
       "Name": "uv",
-      "Version": "0.13.7",
+      "Version": "0.13.13",
       "Source": "main",
-      "Updated": "2026-11-03T21:27:17.6542321+09:00",
+      "Updated": "2026-12-08T03:07:15.3768618+09:00",
       "Info": ""
     },
     {
       "Name": "vim",
-      "Version": "9.2.1276",
+      "Version": "9.2.1479",
       "Source": "main",
-      "Updated": "2026-11-03T21:27:38.3419758+09:00",
+      "Updated": "2026-12-08T03:00:59.1938597+09:00",
       "Info": ""
     },
     {
       "Name": "vlc",
       "Version": "3.0.24",
       "Source": "extras",
-      "Updated": "2026-11-05T00:00:00.0000000+09:00",
-      "Info": ""
-    },
-    {
-      "Name": "vscode",
-      "Version": "1.145.0",
-      "Source": "extras",
-      "Updated": "2026-11-05T00:00:00.0000000+09:00",
-      "Info": ""
-    },
-    {
-      "Name": "windows-terminal",
-      "Version": "1.25.2733.0",
-      "Source": "extras",
-      "Updated": "2026-11-05T00:00:00.0000000+09:00",
+      "Updated": "2026-11-05T08:00:26.629151+09:00",
       "Info": ""
     },
     {
       "Name": "wiztree",
-      "Version": "4.33",
+      "Version": "4.34",
       "Source": "extras",
-      "Updated": "2026-11-05T00:00:00.0000000+09:00",
+      "Updated": "2026-11-18T09:57:52.4519522+09:00",
       "Info": ""
     }
   ]
