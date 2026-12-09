@@ -33,12 +33,14 @@ function Show-PecoHistory {
   $cursor = $null
   [Microsoft.PowerShell.PSConsoleReadLine]::GetBufferState([ref]$line, [ref]$cursor)
 
-  $history = [Microsoft.PowerShell.PSConsoleReadLine]::GetHistoryItems() | Sort-Object -Descending Id | Select-Object -Unique CommandLine
-  $selected = $history.CommandLine | peco --query "$line"
+  $items = [Microsoft.PowerShell.PSConsoleReadLine]::GetHistoryItems()
+  [array]::Reverse($items)
+  $selected = $items.CommandLine | Select-Object -Unique | peco --query "$line"
 
   if ($selected) {
-    [Microsoft.PowerShell.PSConsoleReadLine]::ReplaceInput($selected)
+    [Microsoft.PowerShell.PSConsoleReadLine]::Replace(0, $line.Length, ($selected -join "`n"))
   }
+  [Microsoft.PowerShell.PSConsoleReadLine]::InvokePrompt()
 }
 
 Set-PSReadLineKeyHandler -Key Ctrl+r -ScriptBlock { Show-PecoHistory }
