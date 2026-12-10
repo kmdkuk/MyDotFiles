@@ -23,5 +23,5 @@ packages:
   - name: anthropics/claude-code@v2.1.341
   - name: openai/codex@rust-v0.174.0
   - name: jetify-com/devbox@0.23.0
-  - name: aws/aws-cli@2.43.5
+  - name: aws/aws-cli@2.43.7
   - name: google-antigravity/antigravity-cli@1.5.28
