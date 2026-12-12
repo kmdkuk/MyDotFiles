@@ -1,6 +1,13 @@
 {
   "permissions": {
     "deny": [
+      "Artifact",
+      "ArtifactCheck",
+      "ArtifactComments",
+      "ArtifactData",
+      "mcp__visualize__*",
+      "mcp__claude-artifacts__*",
+      "mcp__1a59c906-04da-521d-bda7-7f71b9f9e01c__*",
       "Bash(git push --force *)",
       "Bash(git push -f *)",
       "Bash(git push * --force)",
