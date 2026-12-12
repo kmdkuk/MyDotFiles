@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Pack a skill from ~/.claude/skills into a zip for uploading to claude.ai.
-# The skills dir is a link to MyDotFiles-private, which is the source of truth;
-# the claude.ai copy is only a distribution target, so edit there and re-upload
-# instead of editing on claude.ai.
+# Each skill there is a link into the dotfiles (MyDotFiles/ai or MyDotFiles-private),
+# which are the source of truth; the claude.ai copy is only a distribution target,
+# so edit the source and re-upload instead of editing on claude.ai.
 #
 # usage: claude-skill-pack <skill-name> [output-dir]
 

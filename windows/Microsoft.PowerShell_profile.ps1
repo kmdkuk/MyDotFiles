@@ -94,6 +94,17 @@ function Test-DotfilesUpdate {
       & $gitExe -C $dotfilesHome pull --ff-only origin master *> $null
       if ($LASTEXITCODE -ne 0) {
         Write-Host "$esc[31mMyDotFiles: pull failed. Run it manually.$esc[m"
+      } else {
+        # Added or removed skills need new links
+        $setupAi = Join-Path $dotfilesHome "windows\scripts\invoke-setup-ai.ps1"
+        if (Test-Path $setupAi) {
+          try {
+            . $setupAi
+            Invoke-SetupAi $dotfilesHome
+          } catch {
+            Write-Host "$esc[31mMyDotFiles: $_$esc[m"
+          }
+        }
       }
     } else {
       Write-Host "$esc[33mMyDotFiles: origin/master has $behind new commit(s); not pulling on branch $branch.$esc[m"

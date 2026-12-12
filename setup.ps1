@@ -33,38 +33,19 @@ if (!(Test-Path -Path $HOME\.config\wezterm)) {
 New-Item -Force -Type SymbolicLink $HOME\.config\wezterm\wezterm.lua -Value ${DOTFILES_HOME}\.config\wezterm\wezterm.lua
 New-Item -Force -Type SymbolicLink $HOME\.config\wezterm\keybinds.lua -Value ${DOTFILES_HOME}\.config\wezterm\keybinds.lua
 
-# claude
-# Shared with WSL via setup.sh. Skills come from the private repo (kmdkuk/MyDotFiles-private)
+# AI agent rules, skills and permissions (see ai/README.md)
+# Shared with WSL via setup.sh. Private skills come from kmdkuk/MyDotFiles-private
 # and are linked only when it is cloned to $HOME\MyDotFiles-private.
-# An existing real directory/file is moved aside (not deleted) before linking, since
-# New-Item -Force cannot replace a non-empty directory with a symlink.
-Write-Output "claude"
+Write-Output "ai"
 ${PRIVATE_DOTFILES_HOME} = "$HOME\MyDotFiles-private"
-if (!(Test-Path -Path $HOME\.claude)) {
-    mkdir -p $HOME\.claude
-}
-$ClaudeLinks = @{
-    "CLAUDE.md"  = "${DOTFILES_HOME}\.claude\CLAUDE.md"
-    "WRITING.md" = "${DOTFILES_HOME}\.claude\WRITING.md"
-    "commands"   = "${DOTFILES_HOME}\.claude\commands"
-}
 if (Test-Path -Path ${PRIVATE_DOTFILES_HOME}) {
     git -C ${PRIVATE_DOTFILES_HOME} pull origin main
-    $ClaudeLinks["skills"] = "${PRIVATE_DOTFILES_HOME}\.claude\skills"
 }
 else {
-    Write-Output "  skip skills: clone kmdkuk/MyDotFiles-private to ${PRIVATE_DOTFILES_HOME} to enable"
+    Write-Output "  skip private skills: clone kmdkuk/MyDotFiles-private to ${PRIVATE_DOTFILES_HOME} to enable"
 }
-foreach ($Name in $ClaudeLinks.Keys) {
-    $Target = "$HOME\.claude\$Name"
-    $Item = Get-Item -Force $Target -ErrorAction SilentlyContinue
-    if ($Item -and $Item.LinkType -ne "SymbolicLink") {
-        $Backup = "$Target.bak-$(Get-Date -Format yyyyMMddHHmmss)"
-        Write-Output "  moving existing $Target -> $Backup"
-        Move-Item $Target $Backup
-    }
-    New-Item -Force -Type SymbolicLink $Target -Value $ClaudeLinks[$Name] | Out-Null
-}
+. "${DOTFILES_HOME}\windows\scripts\invoke-setup-ai.ps1"
+Invoke-SetupAi ${DOTFILES_HOME}
 
 # Powershell profile
 Write-Output "Powershell profile"
@@ -127,6 +108,9 @@ if ($NO_INSTALL -eq "0") {
     else {
         Write-Warning "import-packages.ps1 not found at $ImportScript"
     }
+
+    # Apply what needed jq, which the import above may have just installed
+    Invoke-SetupAi ${DOTFILES_HOME}
 
     # Register kmdkuk.ahk to Task Scheduler
     $AhkRegisterScript = Join-Path ${DOTFILES_HOME} "windows\app\autohotkey\register-taskscheduler.ps1"

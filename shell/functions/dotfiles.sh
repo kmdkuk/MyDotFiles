@@ -46,6 +46,10 @@ function check_dirty_and_update() {
             echo "git -C ${dotfiles_home} pull --ff-only origin master"
             if ! git -C "${dotfiles_home}" pull --ff-only origin master >/dev/null 2>&1; then
                 echo -e "\e[31mMyDotFiles: pull failed. Run it manually.\e[m"
+            elif [ -f "${dotfiles_home}/scripts/setup-ai.sh" ]; then
+                # Added or removed skills need new links
+                bash "${dotfiles_home}/scripts/setup-ai.sh" ||
+                    echo -e "\e[31mMyDotFiles: setup-ai failed. Run setup.sh manually.\e[m"
             fi
         else
             echo -e "\e[33mMyDotFiles: origin/master has ${behind} new commit(s); not pulling on branch ${branch}.\e[m"

@@ -1,0 +1,12 @@
+# Distribution of AI agent files, read by scripts/setup-ai.sh.
+# Format: <source>:<destination>
+#   source      relative to ai/, or @private/... for MyDotFiles-private/.claude/skills
+#   destination relative to $HOME; a trailing "/" links each source inside that directory
+# "dir/*" expands to every subdirectory that has a SKILL.md.
+AGENTS.md:.claude/CLAUDE.md
+AGENTS.md:.gemini/AGENTS.md
+AGENTS.md:.codex/AGENTS.md
+skills/*:.claude/skills/
+skills/*:.gemini/config/skills/
+@private/*:.claude/skills/
+@private/obsidian-log:.gemini/config/skills/

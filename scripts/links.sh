@@ -21,22 +21,7 @@ DOTFILES_LINKS=(
     # erdtree
     ".config/erdtree.toml:.config/erdtree.toml"
 
-    # gemini
-    ".gemini/GEMINI.md:.gemini/GEMINI.md"
-    ".gemini/v5.md:.gemini/v5.md"
-    ".gemini/planning-mode-guard.md:.gemini/planning-mode-guard.md"
-    ".gemini/commit-message-format.md:.gemini/commit-message-format.md"
-    ".gemini/pr-message-format.md:.gemini/pr-message-format.md"
-    ".gemini/commands:.gemini/commands"
-
-    # claude
-    ".claude/CLAUDE.md:.claude/CLAUDE.md"
-    ".claude/WRITING.md:.claude/WRITING.md"
-    ".claude/commands:.claude/commands"
-
-    # codex
-    ".codex/AGENTS.md:.codex/AGENTS.md"
-    ".codex/prompts:.codex/prompts"
+    # AI agent files (Claude Code, Antigravity, Codex) are linked by scripts/setup-ai.sh
 
     # vim
     "home/.vimrc:.vimrc"

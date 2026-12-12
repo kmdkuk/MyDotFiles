@@ -50,4 +50,19 @@ try {
 # 3. Check Functions (Double check if logic above wasn't enough)
 # The above check already verified ghq-cd, effectively verifying the function.
 
+# 4. Check AI agent files
+Write-Output "Checking AI agent files..."
+# Loaded into every session, so keep it short (see ai/README.md)
+$DotfilesHome = "$HOME\MyDotFiles"
+$RulesLines = (Get-Content "$DotfilesHome\ai\AGENTS.md").Count
+if ($RulesLines -gt 40) {
+    Write-Output "ERROR: ai/AGENTS.md has $RulesLines lines (max 40)"
+    exit 1
+}
+Write-Output "OK: ai/AGENTS.md is short enough"
+
+. "$DotfilesHome\windows\scripts\invoke-setup-ai.ps1"
+Invoke-SetupAi $DotfilesHome -Check
+Write-Output "OK: AI agent files are in place"
+
 Write-Output "Verification passed!"

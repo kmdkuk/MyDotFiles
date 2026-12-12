@@ -45,6 +45,7 @@ Total duration: 0.4139s
 - **home**: ホームディレクトリ直下に配置される設定ファイル（dotfiles）。`setup.sh` 等で `$HOME` にシンボリックリンクが作成される設定ファイル群です（例: `.bashrc`, `.vimrc`）。
 - **.config**: XDG Base Directory Specification に準拠した設定ファイル群（例: `nvim`, `fish`, `starship`）。`$HOME/.config` に展開されます。
 - **bin**: 自作スクリプトやユーティリティツール。パスを通すことでコマンドとして更に使用できます。
+- **ai**: AI エージェント（Claude Code、Antigravity、Codex）に配るルール、スキル、権限の正本。詳しくは [ai/README.md](ai/README.md)。
 - **shell**: シェル（Bash/Zsh）の共通設定、エイリアス、関数定義など分散管理されたシェルスクリプト群。
 - **app**: アプリケーションごとの固有設定（例: `iterm2`）。Windows 用の設定とスクリプトは `windows/app` 内の各アプリフォルダに移動しました。
 - **scripts**: このリポジトリ自体の管理やセットアップ、ベンチマークに使用するスクリプト（シェルスクリプト）。Windows 用管理スクリプトは `windows/scripts` に移動しました。
@@ -75,7 +76,3 @@ winget/choco/scoop のどれにも存在しないため、Windows再セットア
 
 - **LDPlayer**: <https://www.ldplayer.net/> から公式インストーラーを取得してインストール。
 - **AVerMedia GC551(GC550 PLUS)ドライバ**: <https://www.avermedia.co.jp/product-detail/GC551> の「GC550 PLUS ドライバ(PC版)」をダウンロードしてインストール。
-
-## .gemini
-
-ref: <https://github.com/kinopeee/windsurf-antigravity-rules>
