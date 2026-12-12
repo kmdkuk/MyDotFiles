@@ -1,0 +1,4 @@
+# Scripts and agent files run under bash, so keep LF even with core.autocrlf=true
+*.sh text eol=lf
+ai/** text eol=lf
+bin/* text eol=lf

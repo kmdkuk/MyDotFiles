@@ -55,15 +55,12 @@ fi
 private_home=${HOME}/MyDotFiles-private
 if [ -d "${private_home}" ]; then
     git -C "${private_home}" pull origin main || true
-    skills_dest=${HOME}/.claude/skills
-    mkdir -p "$(dirname "${skills_dest}")"
-    if [ -e "${skills_dest}" ] && [ ! -L "${skills_dest}" ]; then
-        mv "${skills_dest}" "${skills_dest}.bak-$(date +%Y%m%d%H%M%S)"
-    fi
-    ln -sfn "${private_home}/.claude/skills" "${skills_dest}"
 else
     : "skip: clone kmdkuk/MyDotFiles-private to ${private_home} to enable private config"
 fi
+
+: "AI agent rules, skills and permissions"
+bash "${dotfiles_home}/scripts/setup-ai.sh"
 
 : "bin"
 # Use globs instead of ls command substitution for safety
@@ -80,3 +77,6 @@ if [ ${NO_INSTALL} = "1" ]; then
     exit 0
 fi
 ${dotfiles_home}/bin/install-tools
+
+: "apply what needed jq, which install-tools may have just installed"
+bash "${dotfiles_home}/scripts/setup-ai.sh"

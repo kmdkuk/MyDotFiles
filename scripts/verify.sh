@@ -70,4 +70,21 @@ else
     exit 1
 fi
 
+# 5. Check AI agent files
+echo "Checking AI agent files..."
+# Loaded into every session, so keep it short (see ai/README.md)
+rules_lines=$(wc -l <"${dotfiles_home}/ai/AGENTS.md")
+if [ "$rules_lines" -gt 40 ]; then
+    echo "ERROR: ai/AGENTS.md has ${rules_lines} lines (max 40)"
+    exit 1
+fi
+echo "OK: ai/AGENTS.md is short enough"
+
+if bash "${dotfiles_home}/scripts/setup-ai.sh" --check; then
+    echo "OK: AI agent files are in place"
+else
+    echo "ERROR: AI agent files are out of date"
+    exit 1
+fi
+
 echo "Verification passed!"

@@ -3,3 +3,6 @@
 .tool-versions
 
 **/.claude/settings.local.json
+
+# handoff notes between agent sessions (ai/skills/handoff)
+.handoff/
