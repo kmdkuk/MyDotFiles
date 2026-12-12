@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Verify aqua-installer checksum
+      - name: Verify aqua-installer pin
         run: ./scripts/check-installer-checksum.sh
   run-setup:
     runs-on: ${{ matrix.os }}

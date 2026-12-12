@@ -1,24 +1,27 @@
 #!/usr/bin/env bash
-# Verify the sha256 pinned in bin/install-tools matches the pinned aqua-installer URL.
-# Renovate bumps only the URL version, so a stale hash must fail CI before automerge.
+# Verify that bin/install-tools pins aqua-installer to the commit of the release
+# named in the trailing comment. Renovate updates both together.
 set -euo pipefail
 
 file="$(cd "$(dirname "$0")/.." && pwd)/bin/install-tools"
-url="$(grep -oE 'https://raw\.githubusercontent\.com/aquaproj/aqua-installer/v[0-9.]+/aqua-installer' "$file" | head -1)"
-expected="$(grep -oE '[0-9a-f]{64}' "$file" | head -1)"
+pattern='https://raw\.githubusercontent\.com/aquaproj/aqua-installer/[0-9a-f]{40}/aqua-installer # v[0-9]+\.[0-9]+\.[0-9]+$'
+pin="$(grep -oE "$pattern" "$file" | head -1 || true)"
 
-if [ -z "$url" ] || [ -z "$expected" ]; then
-    echo "ERROR: could not find aqua-installer URL or sha256 in $file" >&2
+if [ -z "$pin" ]; then
+    echo "ERROR: $file must pin aqua-installer as '.../<commit sha>/aqua-installer # vX.Y.Z'" >&2
     exit 1
 fi
 
-actual="$(curl -sSfL "$url" | sha256sum | cut -d' ' -f1)"
-if [ "$expected" != "$actual" ]; then
-    echo "ERROR: aqua-installer checksum mismatch" >&2
-    echo "  url:      $url" >&2
-    echo "  expected: $expected" >&2
-    echo "  actual:   $actual" >&2
-    echo "Update the sha256 in bin/install-tools (the official value is in the aqua-installer release notes)." >&2
+sha="$(echo "$pin" | grep -oE '[0-9a-f]{40}')"
+tag="${pin##*# }"
+# The peeled ref (^{}) sorts last and is the commit of an annotated tag.
+commit="$(git ls-remote https://github.com/aquaproj/aqua-installer "refs/tags/$tag" "refs/tags/$tag^{}" | tail -1 | cut -f1)"
+
+if [ "$sha" != "$commit" ]; then
+    echo "ERROR: aqua-installer pin does not match the tag" >&2
+    echo "  tag:    $tag" >&2
+    echo "  pinned: $sha" >&2
+    echo "  actual: ${commit:-tag not found}" >&2
     exit 1
 fi
-echo "OK: aqua-installer checksum matches ($url)"
+echo "OK: aqua-installer is pinned to the commit of $tag"

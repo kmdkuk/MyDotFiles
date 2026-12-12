@@ -5,6 +5,14 @@
     "github>aquaproj/aqua-renovate-config:file#2.16.0(\\.config/aquaproj-aqua/aqua.yaml)",
     "github>aquaproj/aqua-renovate-config:installer-script#2.16.0(bin/install-tools)"
   ],
+  "packageRules": [
+    {
+      "description": "A release tag moved to another commit needs a human look",
+      "matchPackageNames": ["aquaproj/aqua-installer"],
+      "matchUpdateTypes": ["digest"],
+      "automerge": false
+    }
+  ],
   "automerge": true,
   "platformAutomerge": true
 }
