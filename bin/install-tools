@@ -59,7 +59,7 @@ elif [ "$(expr substr $(uname -s) 1 5)" == 'Linux' ]; then
     # https://aquaproj.github.io/docs/products/aqua-installer#shell-script
     tmpdir="$(mktemp -d)"
     trap 'rm -rf "$tmpdir"' EXIT
-    curl -sSfL -o "${tmpdir}/aqua-installer" https://raw.githubusercontent.com/aquaproj/aqua-installer/v4.2.0/aqua-installer
+    curl -sSfL -o "${tmpdir}/aqua-installer" https://raw.githubusercontent.com/aquaproj/aqua-installer/v4.2.1/aqua-installer
     echo "644692ba00e9bb45906aa39370fb1f2b972046ba6801b2ae348b7380c40e6a4b  ${tmpdir}/aqua-installer" | sha256sum -c -
     chmod +x "${tmpdir}/aqua-installer"
     "${tmpdir}/aqua-installer"
