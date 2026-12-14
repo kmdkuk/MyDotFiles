@@ -9,17 +9,18 @@
 - 残った違反はファイル・行・ルール名が分かる形で出す。自作のルールやテストは、直し方もエラー文に書く。成功した検査の出力は短くする
 - 違反はルールを無効化して通さず、直して再実行する。同じ違反が直らないときは、試したことを添えて報告する
 
-| ツール | 自動修正（手元、pre-commit） | 検査だけ（CI） |
+| ツール | 自動修正（手元） | 検査だけ（CI） |
 |---|---|---|
-| Oxlint | `oxlint --fix` | `oxlint --deny-warnings` |
+| Oxlint | `oxlint --fix --deny-warnings` | `oxlint --deny-warnings` |
 | Biome | `biome format --write` | `biome format` |
 | golangci-lint | `golangci-lint run --fix`、`golangci-lint fmt` | `golangci-lint run`、`golangci-lint fmt --diff` |
 | Ruff | `ruff check --fix`、`ruff format` | `ruff check`、`ruff format --check` |
 
+- pre-commit も自動修正の列を使う。ただし golangci-lint の `run` には `--fix` を付けない（[Lefthook](#lefthook)）
 - 順番は lint の自動修正、整形、検査。自動修正で崩れた書式を整形で直せる
 - 安全な自動修正だけを使う。Ruff の `--unsafe-fixes` や Oxlint の `--fix-dangerously` は標準にしない
 - golangci-lint の `run` は有効にした formatter の崩れも報告するが、解析したパッケージのファイルだけが対象。ビルドタグで外れたファイルに備えて `fmt --diff` も実行する
-- `oxlint` は警告だけなら成功するので、検査では `--deny-warnings` を付ける。ESLint からの乗り換えでは基準が厳しくなるので、提案に書く
+- `oxlint` は警告だけなら成功するので、手元でも CI でも `--deny-warnings` を付ける。ESLint からの乗り換えでは基準が厳しくなるので、提案に書く
 - コマンドの書き方は、導入する版の `--help` で確かめる
 
 ## lint と整形の選び方

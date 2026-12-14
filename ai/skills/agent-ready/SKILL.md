@@ -42,6 +42,8 @@ disable-model-invocation: true
 | 特定の領域だけの決まりが増えた | `.claude/rules/`（`paths` 付き） |
 | 並行作業でポートやクラスタ名がぶつかる | 実行環境の隔離（[references/isolation.md](references/isolation.md)） |
 
+`.claude/rules/` は Claude Code しか読まない。本体は `docs/` に置き、rules には要点と `docs/` へのリンクだけを書く。
+
 hook は Lefthook と違ってツールごとの仕組みなので、提案するときは使っているツールの公式文書で現行の仕様を確かめる。
 
 ## AGENTS.md
