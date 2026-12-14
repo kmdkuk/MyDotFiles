@@ -41,7 +41,7 @@ Claude Code と Antigravity（と Codex）に共通で配る設定の正本。�
 
 | リスト | ルール |
 |---|---|
-| Deny | `command(git push --force)` `command(git push -f)` `command(gh repo delete)` `read_file(<home>/.ssh)` `read_file(<home>/.aws)` `read_file(<home>/.gnupg)` |
+| Deny | `command(git push --force)` `command(git push -f)` `command(gh repo delete)` `command(git commit --no-verify)` `command(git commit -n)` `command(git push --no-verify)` `read_file(<home>/.ssh)` `read_file(<home>/.aws)` `read_file(<home>/.gnupg)` |
 | Ask | `command(git push --force-with-lease)` `command(git reset --hard)` `command(git clean)` |
 
 コマンドのルールは書式の一致で判定するので、事故防止用であり、完全な防御ではない。

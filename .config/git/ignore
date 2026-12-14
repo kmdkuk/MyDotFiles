@@ -4,5 +4,8 @@
 
 **/.claude/settings.local.json
 
+# worktrees created by coding agents inside a repository
+**/.claude/worktrees/
+
 # handoff notes between agent sessions (ai/skills/handoff)
 .handoff/
