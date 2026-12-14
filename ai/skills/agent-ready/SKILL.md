@@ -1,12 +1,12 @@
 ---
 name: agent-ready
-description: リポジトリを AI agent 向けに整備する。初めて整えるときも、途中で見直すときも使う。AGENTS.md などの文書、検証コマンド、Lefthook、CI、worktree で動くセットアップを扱う。
+description: リポジトリを AI agent 向けに整備する。初めて整えるときも、途中で見直すときも使う。AGENTS.md などの文書、検証コマンド、編集直後の hook、Lefthook、CI、worktree で動くセットアップを扱う。
 disable-model-invocation: true
 ---
 
 # AI agent が働けるリポジトリにする
 
-決まりは文章でお願いするより、検証コマンド・Lefthook・CI で機械的に守る。個人開発で元が取れる範囲にとどめる。
+決まりは文章でお願いするより、検証コマンド・hook・Lefthook・CI で機械的に守る。個人開発で元が取れる範囲にとどめる。
 
 ## 進め方
 
@@ -25,9 +25,9 @@ disable-model-invocation: true
 
 | 段階 | 内容 | 扱い |
 |---|---|---|
-| 1 土台 | AGENTS.md と CLAUDE.md、worktree で動くセットアップ、検証コマンド1つ、lint・整形・型・テスト、Lefthook、CI、ADR | 標準で整える |
+| 1 土台 | AGENTS.md と CLAUDE.md、worktree で動くセットアップ、検証コマンド1つ、lint・整形・型・テスト、編集直後の hook（TypeScript / JavaScript と Python）、Lefthook、CI、ADR | 標準で整える |
 | 2 必要になったら | 下の表 | 根拠が見つかったときだけ提案する |
-| 3 大規模向け | 進捗ファイルと起動ルーチン、ADR とルールの自動連携、掃除役の agent、複数 agent の並列、効果の定量測定 | やらない |
+| 3 大規模向け | 進捗ファイルと起動ルーチン、ADR からのルール自動生成や1対1の強制、別モデルへの修正の委任、掃除役の agent、複数 agent の並列、効果の定量測定 | やらない |
 
 段階2に進むきっかけ:
 
@@ -36,7 +36,6 @@ disable-model-invocation: true
 | 1つの変更のために多くのファイルを読む必要がある | `docs/ai/` の地図ページ |
 | 同じミスを2回直した | テスト、だめなら lint ルール。エラー文に直し方を書く |
 | 手で編集してはいけない生成物がある | 編集を止める PreToolUse hook（exit 2 で、作り直すコマンドを stderr に出す） |
-| 違反がたまってから見つかり、手戻りが大きい | 編集直後に自動修正し、残った違反を返す PostToolUse hook |
 | 検証せずに完了と報告された | Stop hook（`stop_hook_active` を確認して無限ループを防ぐ） |
 | 画面の崩れがテストをすり抜けた | Playwright。最初は手元だけ、CI には安定してから |
 | 特定の領域だけの決まりが増えた | `.claude/rules/`（`paths` 付き） |
@@ -44,7 +43,7 @@ disable-model-invocation: true
 
 `.claude/rules/` は Claude Code しか読まない。本体は `docs/` に置き、rules には要点と `docs/` へのリンクだけを書く。
 
-hook は Lefthook と違ってツールごとの仕組みなので、提案するときは使っているツールの公式文書で現行の仕様を確かめる。
+hook は Lefthook と違ってツールごとの仕組みなので、入れるときは使っているツールの公式文書で現行の仕様を確かめる。
 
 ## AGENTS.md
 
@@ -63,6 +62,6 @@ hook は Lefthook と違ってツールごとの仕組みなので、提案す�
 
 作業する分だけ読む。
 
-- [references/checks.md](references/checks.md): 検証コマンド、lint と整形、ツールの入れ方、Lefthook、CI
+- [references/checks.md](references/checks.md): 検証コマンド、lint と整形、ツールの入れ方、編集直後の hook、Lefthook、CI
 - [references/docs.md](references/docs.md): 文書の使い分け、書式、更新手順、ADR、既存の `docs/`
 - [references/isolation.md](references/isolation.md): worktree で動かす準備、実行環境の隔離

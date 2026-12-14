@@ -1,4 +1,4 @@
-# 検証コマンド、lint と整形、Lefthook、CI
+# 検証コマンド、lint と整形、編集直後の hook、Lefthook、CI
 
 ## 検証コマンド
 
@@ -6,7 +6,7 @@
 - 開発するすべての OS で動くようにする。`make` や aqua がない環境もあるので、使えるかを先に確かめ、なければ入れることを一覧に挙げる
 - 未コミットの変更があっても通ること。`git diff --exit-code` のような差分の確認は CI 専用に分ける
 - 最初に自動修正と整形をし、そのあと lint・型・テストを実行する
-- 残った違反はファイル・行・ルール名が分かる形で出す。自作のルールやテストは、直し方もエラー文に書く。成功した検査の出力は短くする
+- 残った違反はファイル・行・ルール名が分かる形で出す。自作のルールやテストは、エラー文に直し方を書き、関連する ADR があればパスも書く（例: `See docs/adr/NNNN-xxx.md`）。成功した検査の出力は短くする
 - 違反はルールを無効化して通さず、直して再実行する。同じ違反が直らないときは、試したことを添えて報告する
 
 | ツール | 自動修正（手元） | 検査だけ（CI） |
@@ -54,6 +54,26 @@ aqua で版を固定する。
 - チェックサムを検証するリポジトリでは、`supported_envs` に `windows/amd64` を含める
 - 版の更新は Renovate に任せる
 - ツールを足して aqua が版を解決できないときは、`aqua.yaml` のレジストリの `ref` を上げる
+
+## 編集直後の hook
+
+Claude Code の PostToolUse hook で、編集したファイルをすぐ自動修正・整形し、残った違反だけを返す。Claude Code が編集中に早く気づくためのもので、Lefthook の代わりにはならない。Lefthook は Codex・Antigravity・人にも効くコミット時の関門なので、両方入れる。
+
+| 言語 | hook でやること |
+|---|---|
+| TypeScript / JavaScript | `oxlint --fix` → `biome format --write` → `oxlint --deny-warnings` |
+| Python | `ruff check --fix --unfixable F401` → `ruff format` → `ruff check` |
+| Go | `golangci-lint run` は入れない（ファイル単体では型を解決できない）。入れるなら `golangci-lint fmt` だけにし、残りは Lefthook と検証コマンドに任せる |
+
+- 検査は整形のあとに行う。先に検査すると、返す行番号が整形後のファイルとずれる
+- 未使用の import は自動で消さない。import を足してから使う、という2回の編集の間に消えてしまう。Ruff は既定で消すので `--unfixable F401` を付ける
+- 対象は `Edit|Write` で編集したファイル1つだけ。拡張子で絞り、生成物とリポジトリの外のファイルは飛ばす
+- 違反がなければ何も出さない。残った違反は終了コード0で、`hookSpecificOutput.additionalContext` に入れて返す。aqua は失敗時に自分のログを stderr に出すので、ツールの stdout を優先して返す
+- ツールを起動できないときは黙って通さず、検査していないことを返す
+- 設定は `.claude/settings.json`、スクリプトは `.claude/hooks/` に置いてコミットする。スクリプトはシェルではなく Node や Python などリポジトリで使う言語で書き、`command` と `args` に分けて起動する。この形では `.cmd` を起動できない。ツールは PATH の aqua から呼び、絶対パスを書かない
+- セッションの途中で worktree に入ると、`CLAUDE_PROJECT_DIR` は元の場所を指したままになる。ツールは、編集したファイルから `git rev-parse --show-toplevel` で求めたルートで実行する
+- `matcher`、入力、返す形式は、導入時に Claude Code の公式文書で確かめる。入れたら、直せる違反と直せない違反を含むファイルを実際に編集させて確かめる
+- 別モデルに修正を任せる仕組みは作らない
 
 ## Lefthook
 
