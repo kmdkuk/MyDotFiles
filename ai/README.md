@@ -16,6 +16,10 @@ Claude Code と Antigravity（と Codex）に共通で配る設定の正本。�
 - Windows では Git Bash で動く。リンクの新規作成には管理者権限（または開発者モード）が要る。作れないときは管理者で `setup.ps1` を実行する
 - 同じ場所にある実ファイルは `.bak-<日時>` に退避する（スキルは `skills.bak-<日時>/` へ）。リンクを作れないときも権限は反映し、終了コード 1 で終わる
 - 権限は、自分で足した設定は残す。ここから消したルールは配布先からも消える（記録は `~/.claude/.dotfiles-permissions.json`）
+- Claude Code は Plan Mode で始まる（`permissions.defaultMode`）。計画を承認すると実行に移る
+  - `~/.claude/settings.json` で別の値にしたマシンでは、その値を残す
+  - `claude -p` も Plan Mode になり、編集できない。編集させるときは `--permission-mode` を付ける
+  - デスクトップアプリの定期タスクは、タスクごとに権限モードを選んでおく。選んでいないと、この設定に従う
 
 | こうしたいとき | 作業 |
 |---|---|
@@ -45,3 +49,8 @@ Claude Code と Antigravity（と Codex）に共通で配る設定の正本。�
 | Ask | `command(git push --force-with-lease)` `command(git reset --hard)` `command(git clean)` |
 
 コマンドのルールは書式の一致で判定するので、事故防止用であり、完全な防御ではない。
+
+Claude Code の Plan Mode に当たる設定:
+
+- CLI: `/config` の Agent Mode（`agentMode`）を `plan` にする
+- アプリ: 既定のモードを変える設定は公式文書に見当たらない。会話を始めるときに Planning を選び、Settings > General の Plan Review Policy を Always Ask にする
