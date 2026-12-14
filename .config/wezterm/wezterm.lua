@@ -2,7 +2,7 @@ local wezterm = require("wezterm")
 local config = wezterm.config_builder()
 
 config.automatically_reload_config = true
-config.font = wezterm.font("SauceCodePro Nerd Font", { weight = "Regular", stretch = "Normal", style = "Normal" }) -- (AKA: SauceCodePro NF) C:\USERS\KOUWO\APPDATA\LOCAL\MICROSOFT\WINDOWS\FONTS\SAUCECODEPRONERDFONT-REGULAR.TTF, DirectWrite
+config.font = wezterm.font_with_fallback({ "HackGen Console NF", "SauceCodePro Nerd Font" })
 config.font_size = 13.5
 config.line_height = 1.1
 config.use_ime = true
