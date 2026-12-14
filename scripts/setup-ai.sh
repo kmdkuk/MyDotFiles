@@ -278,7 +278,23 @@ else
             | ($s - $kept) as $added
             | .settings.permissions[$key] = $kept + $added
             | .state.permissions[$key] = (($p - ($p - $s)) + $added | unique)
-          )' | tr -d '\r')
+          )
+        | $src[0].permissions.defaultMode as $s
+        | ($prev[0] // {}).permissions.defaultMode as $p
+        | .settings.permissions.defaultMode as $c
+        | if $c != null and $c != $p then .
+          elif $s == null then del(.settings.permissions.defaultMode)
+          else .settings.permissions.defaultMode = $s | .state.permissions.defaultMode = $s
+          end' | tr -d '\r')
+
+    # A mode chosen by hand wins, like the other entries, but say so: it is easy to forget.
+    kept_mode=$(printf '%s' "$merged" | jq -r --slurpfile src "$source_permissions" '
+        .settings.permissions.defaultMode as $c
+        | $src[0].permissions.defaultMode as $s
+        | if $s != null and $c != $s then "\($c) (ai/ has \($s))" else empty end' | tr -d '\r')
+    if [ -n "$kept_mode" ]; then
+        echo "setup-ai: kept your permissions.defaultMode: $kept_mode"
+    fi
 
     write_json() {
         local file=$1 content=$2
