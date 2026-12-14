@@ -122,6 +122,10 @@ if ($NO_INSTALL -eq "0") {
         Write-Warning "register-taskscheduler.ps1 not found at $AhkRegisterScript"
     }
 
+    # Fonts that no package manager has
+    Write-Output "Installing fonts..."
+    & (Join-Path ${DOTFILES_HOME} "windows\scripts\install-fonts.ps1")
+
     # WSL + Ubuntu
     # Detailed setup (dotfiles, tools) is handled by this repo's own setup.sh,
     # cloned and run from inside Ubuntu — not duplicated here.
