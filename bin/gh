@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
-# Run the aqua-managed gh even when AQUA_GLOBAL_CONFIG is not exported.
+# Run an aqua-managed command even when AQUA_GLOBAL_CONFIG is not exported.
 # Some tools (e.g. Orca on Windows calling into WSL) pass only PATH and HOME,
 # so aqua-proxy cannot find the global config and fails with
-# "command is not found".
+# "command is not found". The command name is taken from this file's name,
+# so the same script serves bin/gh, bin/agy and bin/codex.
 
+name="${0##*/}"
 aqua_root="${AQUA_ROOT_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/aquaproj-aqua}"
 export AQUA_GLOBAL_CONFIG="${AQUA_GLOBAL_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/aquaproj-aqua/aqua.yaml}"
 
-if [ -x "${aqua_root}/bin/gh" ]; then
-    exec "${aqua_root}/bin/gh" "$@"
+if [ -x "${aqua_root}/bin/${name}" ]; then
+    exec "${aqua_root}/bin/${name}" "$@"
 fi
 
-echo "gh: aqua-managed gh not found at ${aqua_root}/bin/gh" >&2
+echo "${name}: aqua-managed ${name} not found at ${aqua_root}/bin/${name}" >&2
 exit 127
