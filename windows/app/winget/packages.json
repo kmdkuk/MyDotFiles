@@ -23,6 +23,9 @@
           "PackageIdentifier": "Docker.DockerDesktop"
         },
         {
+          "PackageIdentifier": "Google.Antigravity"
+        },
+        {
           "PackageIdentifier": "Google.Chrome"
         },
         {

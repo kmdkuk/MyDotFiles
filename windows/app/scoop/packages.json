@@ -35,13 +35,6 @@
       "Info": ""
     },
     {
-      "Name": "antigravity",
-      "Version": "2.38.0",
-      "Source": "extras",
-      "Updated": "2026-12-08T03:00:10.2774914+09:00",
-      "Info": ""
-    },
-    {
       "Name": "aria2",
       "Version": "1.37.0-1",
       "Source": "main",
