@@ -1,6 +1,6 @@
 {
   "$schema": "https://aka.ms/winget-packages.schema.2.0.json",
-  "CreationDate": "2026-12-08T03:36:56.31+09:00",
+  "CreationDate": "2026-12-18T18:54:44.83+09:00",
   "Sources": [
     {
       "Packages": [
@@ -21,6 +21,9 @@
         },
         {
           "PackageIdentifier": "Docker.DockerDesktop"
+        },
+        {
+          "PackageIdentifier": "Google.Antigravity"
         },
         {
           "PackageIdentifier": "Google.Chrome"
@@ -168,6 +171,9 @@
           "PackageIdentifier": "9NTRHF51WGGB"
         },
         {
+          "PackageIdentifier": "9P8JQ0JJSTLL"
+        },
+        {
           "PackageIdentifier": "9PFXXSHC64H3"
         },
         {
@@ -182,5 +188,5 @@
       }
     }
   ],
-  "WinGetVersion": "1.29.380"
+  "WinGetVersion": "1.30.320"
 }
