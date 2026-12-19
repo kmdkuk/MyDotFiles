@@ -28,6 +28,8 @@ description: タスク（Issue など）を Orca の worktree に渡し、そこ
 orca worktree create --repo id:<repoId> --name <短い名前> --base-branch origin/<デフォルトブランチ> --issue <番号> --no-parent --agent claude --model claude-opus-5-5 --effort <選んだ effort> --prompt '<依頼>' --json
 ```
 
+作成の結果は `--json` の出力全体（`ok` と `result.worktree.path`）で確かめる。失敗に見えても再実行しない（同じ名前の worktree と担当者が二重にでき、名前に `-2` が付く）。まず `orca worktree list --json` か `orca worktree ps` で、できているかを確かめる。
+
 依頼は短くてよい: 「orca-task スキルのタスク担当者として、Issue #<番号>（またはタスクの説明）を進めて。effort は <effort>（理由）。デフォルトブランチは <名前>」。Issue がなければ `--issue` を外す。
 
 - 並行は 4 件まで。同じファイルを触るタスクどうしは、マージの順番と衝突をユーザーに伝える
@@ -49,9 +51,11 @@ orca worktree create --repo id:<repoId> --name <短い名前> --base-branch orig
 計画、判断、差分の確認、コミット・push・PR・マージ・片付けを受け持つ。コードの編集は基本、実装者に任せる。
 
 - 最初に `orca skills get orchestration` で Orca の手引きを読み込む。コマンドの細部はそちらに従う
-- ワーカーへの依頼文は英語でファイルツールで書き、`--spec-file` / `--body-file` で渡す（ヒアドキュメントは使わない）。報告は日本語で返させる
+- ワーカーへの依頼文は英語でファイルツールで書き、`.orca-task/`（コミットされない）に置いて `--spec-file` / `--body-file` で渡す（ヒアドキュメントは使わない）。報告は日本語で返させる
 - `worker-start` で起動したワーカーは、受領の `dispatchId` を役割と一緒に控える（再依頼、`reply`、片付けで使う）
 - ワーカーが終わるたびに `git status` で、頼んでいないファイルの変更がないか確かめる
+- レビュー担当は、結果を受け取って再レビューが要らないと決めたら `orca orchestration worker-release --dispatch <dispatchId>` で閉じてよい。実装者はレビューの指摘を戻すために、マージまで開いておく
+- 各ターンは全文脈を読み直すので、確認のコマンドは 1 回の呼び出しにまとめる（例: `git status --short && git diff --stat && git log --oneline origin/<デフォルトブランチ>..HEAD`）
 
 ### 1. 計画
 
@@ -125,7 +129,7 @@ orca orchestration worker-start --environment local --worktree current --agent a
 ```
 
 1. 指摘ごとに妥当か判断する。直すものは直し方を決めて実装者に `send` で戻す（「3. 実装」の条件に当たれば自分で直す）
-2. 直したら検証コマンドをもう一度通し、差分を確かめてから自分でコミット・push する
+2. 直したら、変更が影響する検証をもう一度通す（画面や CSS に触れたら画面の検証も）。通さなかった検証は理由を報告に書く。差分を確かめてから自分でコミット・push する
 3. 直した量が多ければ、同じレビュー担当に `send` で再レビューを頼む。往復は 2 回まで
 4. `gh pr edit --body-file` で、PR の本文に「レビューを受けて直したこと」と、見送ったものとその理由を足す（PR と同じ言語で）
 
@@ -142,14 +146,15 @@ orca orchestration worker-start --environment local --worktree current --agent a
 
 許可が出たら:
 
-1. CI が通っていることを確かめ、リポジトリの設定に合う方法（squash など）で `gh pr merge` する（`--delete-branch` は付けない。worktree の中ではデフォルトブランチに切り替えられない）
-2. 起動したワーカーを閉じる。`worker_done` 済みは `orca orchestration worker-release --dispatch <dispatchId>`、終わっていないものは `orca orchestration worker-stop --dispatch <dispatchId>`
-3. ユーザーに、マージしたことと、これから片付けることを伝える（片付けると、この会話は続けられない）
-4. `git status` で未コミットの変更や ignore した必要なファイルがないことを確かめる。あれば片付けずに知らせる
-5. `git checkout --detach` してから `git branch -D <ブランチ>` でローカルのブランチを消す。リポジトリがマージ時にブランチを消さない設定なら `git push origin --delete <ブランチ>` も行う
-6. `orca worktree rm --worktree id:<repoId>::<path> --json` で worktree を消す（`id` は `orca worktree current --json` で確かめる。`current` は指定できない）。Orca は中のセッションを自分も含めて止めてから消す。`--force` は使わない
+1. デフォルトブランチが進んで衝突する、またはマージを待っていたほかの PR が入ったときは、`git fetch` して `git rebase origin/<デフォルトブランチ>` し、検証を通し直してから `git push --force-with-lease` する（自分の PR のブランチに限る。`--force` は使わない）。衝突の解き方に判断が要るときはユーザーに聞く
+2. CI が通っていることを確かめ、リポジトリの設定に合う方法（squash など）で `gh pr merge` する（`--delete-branch` は付けない。worktree の中ではデフォルトブランチに切り替えられない）
+3. まだ開いているワーカーを閉じる。`worker_done` 済みは `orca orchestration worker-release --dispatch <dispatchId>`、終わっていないものは `orca orchestration worker-stop --dispatch <dispatchId>`
+4. ユーザーに、マージしたことと、これから片付けることを伝える（片付けると、この会話は続けられない）
+5. `git status` で未コミットの変更や ignore した必要なファイルがないことを確かめる。あれば片付けずに知らせる
+6. `git checkout --detach` してから `git branch -D <ブランチ>` でローカルのブランチを消す。リポジトリがマージ時にブランチを消さない設定なら `git push origin --delete <ブランチ>` も行う
+7. `orca worktree rm --worktree id:<repoId>::<path> --json` で worktree を消す（`id` は `orca worktree current --json` で確かめる。`current` は指定できない）。Orca は中のセッションを自分も含めて止めてから消す。`--force` は使わない
 
-ユーザーが「片付けは後で」と答えたら 5〜6 を行わない。あとでメインのエージェントか担当者に頼まれたら、同じ手順で片付ける。
+ユーザーが「片付けは後で」と答えたら 6〜7 を行わない。あとでメインのエージェントか担当者に頼まれたら、同じ手順で片付ける。
 
 ## 範囲外の問題
 
@@ -161,4 +166,5 @@ orca orchestration worker-start --environment local --worktree current --agent a
 - **Antigravity の報告が止まる**: `worker_done` を送る `orca orchestration send` で Antigravity が許可を求めることがある。許可はユーザーがレビュー担当の端末で答える。エスカレーションに `--report-path` が出ていれば、そのファイルを読んで先に進めてよい。そのワーカーは終わっていない扱いで残るので、片付けでは `worker-stop` で閉じる
 - **実装者の許可の画面**: 実装者がテストなどで許可を求めると、画面は実装者の端末に出る。ユーザーに、どの端末で何を許可するかを伝える
 - **許可の画面の選択肢**: 2 番目以降は今後も確認なしにする設定を含むことがある。今回だけなら 1 番目を選ぶよう伝える
+- **worktree の二重作成**: `orca worktree create` は失敗に見えても再実行しない。`grep` で出力の一部だけを見ると成功を見落としやすい。`orca worktree list --json` で確かめてから判断する。二重にできたら、作ったばかりの側を `orca worktree rm` で消す
 - **worktree を自分で作らない**: Orca に作らせる。Claude Code の Agent ツールの worktree（`.claude/worktrees/`）は Orca の画面に出ず、セッションも紐づかない
