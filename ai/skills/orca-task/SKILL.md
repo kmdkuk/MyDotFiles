@@ -22,10 +22,10 @@ description: タスク（Issue など）を Orca の worktree に渡し、そこ
 1. 意思決定が要るタスク（やるか未定、仕様が決まっていない）は渡さず、先にユーザーに聞く
 2. Issue とユーザーの依頼文だけを読み、タスク担当者の effort を下の表で選ぶ。コードは読まない（調べるのは担当者の仕事で、二重になる）。選んだ理由をユーザーに一言で伝える
 3. `git fetch` してから、`orca repo list --json` でリポジトリの id、`git symbolic-ref refs/remotes/origin/HEAD` でデフォルトブランチ（`refs/remotes/origin/master` なら `master`）を確かめる
-4. worktree とタスク担当者のセッションを Orca に作らせる。Orca の画面でその worktree を開けば、担当者と、担当者が起動したセッションが見える
+4. worktree とタスク担当者のセッションを Orca に作らせる。担当者は `--surface chat` でチャットとして起動する（Orca の設定が CLI だと端末になり、読みにくく、`orca agent send` も届かない）。Orca の画面でその worktree を開けば、担当者と、担当者が起動したセッションが見える
 
 ```bash
-orca worktree create --repo id:<repoId> --name <短い名前> --base-branch origin/<デフォルトブランチ> --issue <番号> --no-parent --agent claude --model claude-opus-5-5 --effort <選んだ effort> --prompt '<依頼>' --json
+orca worktree create --repo id:<repoId> --name <短い名前> --base-branch origin/<デフォルトブランチ> --issue <番号> --no-parent --agent claude --surface chat --model claude-opus-5-5 --effort <選んだ effort> --prompt '<依頼>' --json
 ```
 
 作成の結果は `--json` の出力全体（`ok` と `result.worktree.path`）で確かめる。失敗に見えても再実行しない（同じ名前の worktree と担当者が二重にでき、名前に `-2` が付く）。まず `orca worktree list --json` か `orca worktree ps` で、できているかを確かめる。
