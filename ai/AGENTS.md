@@ -27,7 +27,7 @@
 - 自分が作っていない未コミットの変更やファイルは、消さず、コミットにも混ぜない
 - 変更を伴う作業は専用の worktree で行う。すでに専用の worktree か別件でない作業ブランチにいる、未コミットの変更の続き、手順が今の作業ツリーへの書き込みを前提にするときは、そのまま続ける
 - Orca の中（環境変数 ORCA_AGENT_SESSION_ID か ORCA_TERMINAL_HANDLE がある）では、変更を伴う作業を自分でせず、orca-task スキルで Orca の worktree とタスク担当者に任せる。Orca の外では worktree をツールの機能で作り、なければ `../<リポジトリ名>.worktrees/<名前>` に作る。検証は worktree の中で実行する
-- 自分が作った worktree は、頼まれて PR をマージしたら片付ける。ほかの不要な worktree は確認してから消す。未コミット・未 push の変更や ignore した必要なファイルがあれば消さずに知らせる
+- 自分が作った worktree は、頼まれて PR をマージしたら片付ける（wrap-up スキルがあれば従う）。ほかの不要な worktree は確認してから消す。未コミット・未 push の変更や ignore した必要なファイルがあれば消さずに知らせる
 
 ## 環境
 - 開発ツールは aqua、Windows のアプリは winget（なければ scoop）で管理する
