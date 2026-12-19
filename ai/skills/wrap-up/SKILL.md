@@ -47,9 +47,10 @@ description: 作業の終わりに、振り返りを残し、Obsidian に記録�
 2. 消してよいかを確かめる。当てはまらないものがあれば、片付けずにユーザーに知らせる
    - `git status --short --ignored` で、未コミットの変更と、ignore した必要なファイル（`.env.local` など）がない
    - PR をマージしたなら、`gh pr view <番号> --json state,headRefOid` が `MERGED` で、`headRefOid` が `git rev-parse HEAD` と同じ（マージ後に足したコミットがない）。squash マージではブランチのコミットがデフォルトブランチに残らないので、`git branch --merged` や `git log origin/<デフォルトブランチ>..` では判断しない
-   - マージせずにやめるなら、消えるコミットや変更があることをユーザーが承知している
+   - マージせずにやめるなら、消えるコミットがあることをユーザーが承知している（未コミットの変更は上で止める）
 3. ユーザーに、これから片付けることを伝える。Orca の worktree なら、片付けるとこの会話は続けられないことと、「skill-review の見直しどき」なら、それも伝える
-4. worktree の種類に合わせて、ブランチと worktree を消す。上から順に、当てはまる最初のものを使う
+4. リモートのブランチが残っていれば（`git ls-remote --heads origin <ブランチ>` に出る）、マージしたときは `git push origin --delete <ブランチ>` で消す。Orca の worktree は消すとやり直せないので、必ず 5 より前に行う
+5. worktree の種類に合わせて、ローカルのブランチと worktree を消す。上から順に、当てはまる最初のものを使う
 
 | 種類 | 見分け方 | 消し方 |
 |---|---|---|
@@ -58,13 +59,11 @@ description: 作業の終わりに、振り返りを残し、Obsidian に記録�
 | 手で作った worktree | `git rev-parse --git-dir` と `--git-common-dir` が違う（ほかのセッションの EnterWorktree で作ったものも含む） | 下の「手で作った worktree」 |
 | worktree ではない | 上のどれでもない | デフォルトブランチに切り替えて `git pull --rebase` し、`git branch -D <ブランチ>` |
 
-リモートのブランチが残っていれば（`git ls-remote --heads origin <ブランチ>` に出る）、マージしたときは `git push origin --delete <ブランチ>` で消す。worktree を消す前に行う。
-
 ### Claude Code の worktree
 
 ExitWorktree を `action: "remove"` で呼ぶ。worktree とブランチの両方を消し、セッションを元のディレクトリに戻す。
 
-- squash マージ後は、コミットが元のブランチにないと言って断られる。2 で確かめてあれば、`discard_changes: true` で呼び直してよい。確かめていなければユーザーに聞く
+- squash マージ後や、マージせずにやめるときは、コミットが元のブランチにないと言って断られる。2 で確かめてあれば、`discard_changes: true` で呼び直してよい。確かめていなければユーザーに聞く
 - ブランチを消せなかったと結果に出たら、`git branch -D <ブランチ>` で消す
 
 ### Orca の worktree
@@ -75,6 +74,8 @@ ExitWorktree を `action: "remove"` で呼ぶ。worktree とブランチの両�
 
 ### 手で作った worktree
 
-1. `git worktree list` で元の clone の場所を確かめ、そこに `cd` する
-2. `git worktree remove <path>` で worktree を消す。`--force` は使わない。断られたら理由を確かめてユーザーに知らせる
-3. `git branch -D <ブランチ>` でローカルのブランチを消す
+消す worktree の中から実行しない。コマンドごとにシェルが変わる環境では `cd` が引き継がれないので、`git -C` で元の clone を指す。
+
+1. `git worktree list` の 1 行目で元の clone の場所を確かめる
+2. `git -C <元の clone> worktree remove <path>` で worktree を消す。`--force` は使わない。断られたら理由を確かめてユーザーに知らせる
+3. `git -C <元の clone> branch -D <ブランチ>` でローカルのブランチを消す
