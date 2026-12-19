@@ -1,6 +1,6 @@
 ---
 name: orca-task
-description: タスク（Issue など）を Orca の worktree に渡し、そこのタスク担当者（Opus）が計画し、実装者とレビュー担当（Antigravity）を起動して PR、マージ、片付けまで進める。メインのエージェントが「worktree を作ってやらせて」「ワーカーに任せて」「orca-task」と言われたとき（振り分け）と、このスキルを使うよう指示されて起動したタスク担当者が使う。Orca の中（環境変数 ORCA_AGENT_SESSION_ID か ORCA_TERMINAL_HANDLE がある）でだけ使える。
+description: タスク（Issue など）を Orca の worktree に渡し、そこのタスク担当者（Opus）が計画し、実装者とレビュー担当（Antigravity）を起動して PR、マージ、片付けまで進める。メインのエージェントが「worktree を作ってやらせて」「ワーカーに任せて」「orca-task」と言われたとき（振り分け）と、このスキルを使うよう指示されて起動したタスク担当者が使う。「orca-task を見直して」と言われたときは、たまった振り返りからスキルを直す。Orca の中（環境変数 ORCA_AGENT_SESSION_ID か ORCA_TERMINAL_HANDLE がある）でだけ使える。
 ---
 
 # Orca でタスクを任せる
@@ -150,12 +150,34 @@ orca orchestration worker-start --environment local --worktree current --agent a
 1. デフォルトブランチが進んで衝突する、またはマージを待っていたほかの PR が入ったときは、`git fetch` して `git rebase origin/<デフォルトブランチ>` し、検証を通し直してから `git push --force-with-lease` する（自分の PR のブランチに限る。`--force` は使わない）。衝突の解き方に判断が要るときはユーザーに聞く
 2. CI が通っていることを確かめ、リポジトリの設定に合う方法（squash など）で `gh pr merge` する（`--delete-branch` は付けない。worktree の中ではデフォルトブランチに切り替えられない）
 3. まだ開いているワーカーを閉じる。`worker_done` 済みは `orca orchestration worker-release --dispatch <dispatchId>`、終わっていないものは `orca orchestration worker-stop --dispatch <dispatchId>`
-4. ユーザーに、マージしたことと、これから片付けることを伝える（片付けると、この会話は続けられない）
-5. `git status` で未コミットの変更や ignore した必要なファイルがないことを確かめる。あれば片付けずに知らせる
-6. `git checkout --detach` してから `git branch -D <ブランチ>` でローカルのブランチを消す。リポジトリがマージ時にブランチを消さない設定なら `git push origin --delete <ブランチ>` も行う
-7. `orca worktree rm --worktree id:<repoId>::<path> --json` で worktree を消す（`id` は `orca worktree current --json` で確かめる。`current` は指定できない）。Orca は中のセッションを自分も含めて止めてから消す。`--force` は使わない
+4. 「振り返り」の節に従って振り返りを残す
+5. ユーザーに、マージしたことと、これから片付けることを伝える（片付けると、この会話は続けられない）
+6. `git status` で未コミットの変更や ignore した必要なファイルがないことを確かめる。あれば片付けずに知らせる
+7. `git checkout --detach` してから `git branch -D <ブランチ>` でローカルのブランチを消す。リポジトリがマージ時にブランチを消さない設定なら `git push origin --delete <ブランチ>` も行う
+8. `orca worktree rm --worktree id:<repoId>::<path> --json` で worktree を消す（`id` は `orca worktree current --json` で確かめる。`current` は指定できない）。Orca は中のセッションを自分も含めて止めてから消す。`--force` は使わない
 
-ユーザーが「片付けは後で」と答えたら 6〜7 を行わない。あとでメインのエージェントか担当者に頼まれたら、同じ手順で片付ける。
+ユーザーが「片付けは後で」と答えたら 7〜8 を行わない。あとでメインのエージェントか担当者に頼まれたら、同じ手順で片付ける。
+
+### 振り返り
+
+マージしたとき（タスクをやめたときも）、片付けの前に、スキルを直す材料を残す。スキルはここでは直さない。
+
+- 置き場所: kmdkuk/MyDotFiles-private の Issue「orca-task の振り返り」にコメントで足す（なければ作る）。MyDotFiles は公開リポジトリなので、private なリポジトリの話を書かないよう、こちらに置く
+- 書き方: 日本語で 3〜5 行。ほかの環境で読んでも分かるように、リポジトリ、Issue、PR を名前と番号で書く。秘密情報は書かない
+- 項目:
+  - タスクと、選んだ effort・実装者（自分で書いたかどうか）
+  - つまずいたこと、ユーザーが介入したこと、スキルと違う判断をした場面とその理由
+  - トークンの量（分かる範囲で）: Claude の会話記録（`~/.claude/projects/` の下で、この worktree のパスに当たるディレクトリの `*.jsonl`）の `usage` から、担当者と実装者の呼び出し回数と、最後の文脈の大きさ。取れなければ省く
+  - スキルを直す案があれば 1 行で
+
+## メイン: スキルの見直し
+
+ユーザーに「orca-task を見直して」と頼まれたときだけ行う。
+
+1. kmdkuk/MyDotFiles-private の Issue「orca-task の振り返り」のコメントのうち、前回の見直しより後のものを読む
+2. 2 回以上出てきた問題と、1 回でも手戻りが大きかった問題だけを拾う。1 回だけの小さな出来事では直さない
+3. 直す案（問題、根拠になった振り返り、スキルの変更）をユーザーに見せ、承認されたものだけ MyDotFiles の PR にする。スキルが長くなるときは、消せる記述がないかも見る
+4. Issue に「ここまで見直した」とコメントし、PR へのリンクと、見送った案とその理由を書く
 
 ## 範囲外の問題
 
