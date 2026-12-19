@@ -163,7 +163,7 @@ orca orchestration worker-start --environment local --worktree current --agent a
 マージしたとき（タスクをやめたときも）、片付けの前に、スキルを直す材料を残す。スキルはここでは直さない。
 
 - 置き場所: kmdkuk/MyDotFiles-private の Issue「orca-task の振り返り」にコメントで足す（なければ作る）。MyDotFiles は公開リポジトリなので、private なリポジトリの話を書かないよう、こちらに置く
-- 書き方: 日本語で 3〜5 行。ほかの環境で読んでも分かるように、リポジトリ、Issue、PR を名前と番号で書く。秘密情報は書かない
+- 書き方: 日本語で 3〜5 行。ほかの環境で読んでも分かるように、リポジトリ、Issue、PR を名前と番号で書く。番号は `` `kmdkuk/hasrange#82` `` のようにバッククォートで囲む（囲まないと、言及した Issue や PR すべてに、この Issue からの言及が表示される）。秘密情報は書かない
 - 項目:
   - タスクと、選んだ effort・実装者（自分で書いたかどうか）
   - つまずいたこと、ユーザーが介入したこと、スキルと違う判断をした場面とその理由
@@ -177,7 +177,7 @@ orca orchestration worker-start --environment local --worktree current --agent a
 1. kmdkuk/MyDotFiles-private の Issue「orca-task の振り返り」のコメントのうち、前回の見直しより後のものを読む
 2. 2 回以上出てきた問題と、1 回でも手戻りが大きかった問題だけを拾う。1 回だけの小さな出来事では直さない
 3. 直す案（問題、根拠になった振り返り、スキルの変更）をユーザーに見せ、承認されたものだけ MyDotFiles の PR にする。スキルが長くなるときは、消せる記述がないかも見る
-4. Issue に「ここまで見直した」とコメントし、PR へのリンクと、見送った案とその理由を書く
+4. Issue に「ここまで見直した」とコメントし、PR の番号（バッククォートで囲む）と、見送った案とその理由を書く
 
 ## 範囲外の問題
 
