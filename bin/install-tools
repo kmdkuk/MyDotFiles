@@ -19,6 +19,7 @@ function run_as_root() {
 
 function is_ubuntu() {
   if [ -r /etc/os-release ]; then
+    # shellcheck source=/dev/null
     . /etc/os-release
     [ "${ID:-}" = "ubuntu" ]
     return
@@ -47,7 +48,7 @@ if [ "$(uname)" == 'Darwin' ]; then
     : "--- Install Homebrew is Done!  ---"
   fi
   brew bundle --global || true
-elif [ "$(expr substr $(uname -s) 1 5)" == 'Linux' ]; then
+elif [ "$(uname -s)" == 'Linux' ]; then
   if is_ubuntu; then
     install_ubuntu_packages
   fi

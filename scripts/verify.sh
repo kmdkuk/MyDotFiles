@@ -4,6 +4,7 @@ set -e
 echo "Starting verification..."
 
 dotfiles_home="${HOME}/MyDotFiles"
+# shellcheck source=links.sh
 source "${dotfiles_home}/scripts/links.sh"
 
 # 1. Check Symlinks
@@ -96,6 +97,23 @@ if "$test_bash" "${dotfiles_home}/scripts/test-usage-guard.sh"; then
     echo "OK: usage guard tests passed"
 else
     echo "ERROR: usage guard tests failed"
+    exit 1
+fi
+
+# 6. Lint shell scripts
+echo "Checking shell scripts..."
+if [ "${NO_INSTALL:-0}" = "1" ]; then
+    # CI sets NO_INSTALL=1 and runs the pinned shellcheck in its own job.
+    echo "SKIP: shellcheck (NO_INSTALL=1)"
+elif command -v shellcheck >/dev/null 2>&1; then
+    if "$test_bash" "${dotfiles_home}/scripts/lint-shell.sh"; then
+        echo "OK: shellcheck passed"
+    else
+        echo "ERROR: shellcheck found problems"
+        exit 1
+    fi
+else
+    echo "ERROR: shellcheck is not installed; run bin/install-tools"
     exit 1
 fi
 

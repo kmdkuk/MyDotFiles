@@ -27,7 +27,8 @@ source "${DOTFILES_ROOT}/shell/utils.sh"
 source "${DOTFILES_ROOT}/shell/aliases.sh"
 
 # Load functions
-for f in ${DOTFILES_ROOT}/shell/functions/*.sh; do
+for f in "${DOTFILES_ROOT}"/shell/functions/*.sh; do
+    # shellcheck source=/dev/null
     source "$f"
 done
 
@@ -37,14 +38,17 @@ shopt -u histappend
 
 # Bash specific aliases (if any, separate from common aliases)
 if [ -f ~/.bash_aliases ]; then
+    # shellcheck source=/dev/null
     . ~/.bash_aliases
 fi
 
 # Completion
 if ! shopt -oq posix; then
     if [ -f /usr/share/bash-completion/bash_completion ]; then
+        # shellcheck source=/dev/null
         . /usr/share/bash-completion/bash_completion
     elif [ -f /etc/bash_completion ]; then
+        # shellcheck source=/dev/null
         . /etc/bash_completion
     fi
 fi

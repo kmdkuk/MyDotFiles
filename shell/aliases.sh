@@ -3,7 +3,11 @@
 
 # ls aliases
 if [ -x /usr/bin/dircolors ]; then
-    test -r ~/.dircolors && eval "$(dircolors -b ~/.dircolors)" || eval "$(dircolors -b)"
+    if [ -r ~/.dircolors ]; then
+        eval "$(dircolors -b ~/.dircolors)"
+    else
+        eval "$(dircolors -b)"
+    fi
     alias ls='ls --color=auto'
     alias dir='dir --color=auto'
     alias vdir='vdir --color=auto'
@@ -27,10 +31,12 @@ alias sudo='sudo -E '
 # kubectl aliases
 alias kc='kubectl ctx | peco | xargs kubectl ctx'
 alias kn='kubectl ns | peco | xargs kubectl ns'
-alias stage0-kubectl="kubectl --kubeconfig=$HOME/.kube/stage0.config"
+alias stage0-kubectl='kubectl --kubeconfig=$HOME/.kube/stage0.config'
 
 # git aliases
+# shellcheck disable=SC2154 # branch and mergeBase are set inside the alias body
 alias git-delete-squashed-main='git checkout -q main && git for-each-ref refs/heads/ "--format=%(refname:short)" | while read branch; do mergeBase=$(git merge-base main $branch) && [[ $(git cherry main $(git commit-tree $(git rev-parse $branch\^{tree}) -p $mergeBase -m _)) == "-"* ]] && git branch -D $branch; done'
+# shellcheck disable=SC2154 # branch and mergeBase are set inside the alias body
 alias git-delete-squashed-master='git checkout -q master && git for-each-ref refs/heads/ "--format=%(refname:short)" | while read branch; do mergeBase=$(git merge-base master $branch) && [[ $(git cherry master $(git commit-tree $(git rev-parse $branch\^{tree}) -p $mergeBase -m _)) == "-"* ]] && git branch -D $branch; done'
 alias g='git'
 

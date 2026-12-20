@@ -23,12 +23,14 @@ function load_completion() {
             fi
         fi
         
+        # shellcheck source=/dev/null
         source "$cache_file"
         return
     fi
 
     # Fallback to existing logic (sourcing file directly)
     if [ -f "$target" ]; then
+        # shellcheck source=/dev/null
         source "$target"
     elif check-cmd "$target"; then
         # This branch seems unused based on rc.sh usage but kept for compatibility just in case

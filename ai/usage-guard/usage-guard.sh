@@ -188,6 +188,7 @@ take_lock() {
 
 # --- refresh
 
+# shellcheck disable=SC2016 # jq program; $names are jq variables
 parse_claude='
 def window($lines; $re):
   ([$lines[] | select(test($re)) | capture($re)] | .[0]) as $m
@@ -205,6 +206,7 @@ else
   | if . == {} then empty else {config_dir: $cfg, updated_at: $now} + . end
 end'
 
+# shellcheck disable=SC2016 # jq program; $names are jq variables
 parse_antigravity='
 def bucket($b; $id):
   ([$b[] | select(.id == $id)] | .[0]) as $x
@@ -274,6 +276,7 @@ cmd_refresh() {
 
 # --- stages (shared by status and pre-tool-use)
 
+# shellcheck disable=SC2016 # jq program; $names are jq variables
 stage_lib='
 def level_name: ["ok", "low", "no-new-work", "stop"][.];
 def window_level($kind; $p):
@@ -346,6 +349,7 @@ def show($name; $u; $c):
 # Split a shell command into simple commands and words (quotes followed, not expanded),
 # and print what each simple command starts: new-claude, new-gemini, new-cgpt or commit.
 # $(...), backquotes and "bash -c" are not looked into.
+# shellcheck disable=SC2016 # awk program; quotes and $ are meant for awk, not the shell
 classify_awk='
 function analyze(   i, b, j, x, a, m) {
   i = 1
@@ -420,6 +424,7 @@ BEGIN { q = ""; w = ""; inw = 0; nw = 0 }
 END { split_here() }
 '
 
+# shellcheck disable=SC2016 # jq program; $names are jq variables
 decide_jq='
 def wins($u; $min): [$u.windows[] | select(. != null and .level >= $min)];
 def wtext($ws): $ws | map("\(.kind) \(.pct | pct)%") | join("・");

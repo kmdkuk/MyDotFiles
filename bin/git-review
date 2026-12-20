@@ -5,6 +5,6 @@ base_branch=${2:-main}
 echo "base = ${base_branch}"
 echo "target = ${target_branch}"
 
-git checkout $base_branch
-git merge --no-commit --no-ff $target_branch
+git checkout "$base_branch"
+git merge --no-commit --no-ff ${target_branch:+"$target_branch"}
 git reset

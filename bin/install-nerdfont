@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
 
-git clone --branch=master --depth 1 https://github.com/ryanoasis/nerd-fonts.git
-cd nerd-fonts
-./install.sh "SourceCodePro"
-cd ..
+git clone --branch=master --depth 1 https://github.com/ryanoasis/nerd-fonts.git || exit 1
+(cd nerd-fonts && ./install.sh "SourceCodePro")
 rm -rf nerd-fonts

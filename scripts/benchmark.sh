@@ -34,6 +34,7 @@ if [ "$PROFILE_MODE" = true ]; then
     echo "Starting bash with tracing enabled..."
     # Use EPOCHREALTIME for high-precision timestamp
     # Note: Bash 5.0+ required for EPOCHREALTIME
+    # shellcheck disable=SC2016 # PS4 must expand when each trace line is printed
     env PS4='+${EPOCHREALTIME} ' bash -i -x -c exit 2> "$PROFILE_LOG"
     
     echo "Analyzing profile log..."
@@ -56,7 +57,7 @@ if ! command -v bc >/dev/null 2>&1; then
     exit 1
 fi
 
-for i in $(seq 1 $COUNT); do
+for i in $(seq 1 "$COUNT"); do
     # Use bash built-in time with TIMEFORMAT to get real time in seconds
     TIMEFORMAT=%R
     # Run interactive bash and exit immediately

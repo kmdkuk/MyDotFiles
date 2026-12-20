@@ -3,7 +3,14 @@
 set -e
 
 name=${1:-kmdkuk}
-url="$(gh-remote-list ${name})"
-if [ -n "$url" ]; then
-    xdg-open ${url}
+url="$(gh-remote-list "${name}")"
+urls=()
+while IFS= read -r line; do
+    [ -n "$line" ] || continue
+    urls+=("$line")
+done <<<"$url"
+if [ "${#urls[@]}" -gt 0 ]; then
+    for url in "${urls[@]}"; do
+        xdg-open "$url"
+    done
 fi

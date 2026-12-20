@@ -13,6 +13,17 @@
       "automerge": false
     }
   ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "aqua version for aqua-installer in GitHub Actions",
+      "managerFilePatterns": ["/^\\.github/.*\\.ya?ml$/"],
+      "matchStrings": [" +aqua_version *: +(?<currentValue>[^'\" \\n]+)"],
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "aquaproj/aqua",
+      "versioningTemplate": "semver"
+    }
+  ],
   "automerge": true,
   "platformAutomerge": true
 }
