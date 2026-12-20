@@ -5,10 +5,10 @@ set -eux
 NO_INSTALL=${NO_INSTALL:-0}
 
 dotfiles_home=${HOME}/MyDotFiles
-if [ ! -d ${dotfiles_home} ]; then
-    git clone https://github.com/kmdkuk/MyDotFiles.git ${dotfiles_home}
+if [ ! -d "${dotfiles_home}" ]; then
+    git clone https://github.com/kmdkuk/MyDotFiles.git "${dotfiles_home}"
 else
-    git -C ${dotfiles_home} pull origin master || true
+    git -C "${dotfiles_home}" pull origin master || true
 fi
 
 function add-link() {
@@ -31,6 +31,7 @@ function add-links() {
     done
 }
 
+# shellcheck source=scripts/links.sh
 source "${dotfiles_home}/scripts/links.sh"
 
 : "prepare shimlink"
@@ -44,7 +45,7 @@ if [ "$(uname)" == 'Darwin' ]; then
     defaults write com.apple.finder CreateDesktop -boolean false
     killAll Finder
 fi
-if [ "$(expr substr $(uname -s) 1 5)" == 'Linux' ]; then
+if [ "$(uname -s)" == 'Linux' ]; then
     : "Linux"
     add-links "${DOTFILES_LINKS_LINUX[@]}"
 fi
@@ -64,19 +65,19 @@ bash "${dotfiles_home}/scripts/setup-ai.sh"
 
 : "bin"
 # Use globs instead of ls command substitution for safety
-for b in ${dotfiles_home}/bin/*; do
+for b in "${dotfiles_home}"/bin/*; do
     filename=$(basename "$b")
     # exclude install-tools
     if [ "$filename" == "install-tools" ]; then continue; fi
-    add-link bin/$filename bin/$filename
+    add-link "bin/$filename" "bin/$filename"
 done
 
 : "install tools"
-if [ ${NO_INSTALL} = "1" ]; then
+if [ "${NO_INSTALL}" = "1" ]; then
     : "Skip install tools"
     exit 0
 fi
-${dotfiles_home}/bin/install-tools
+"${dotfiles_home}"/bin/install-tools
 
 : "apply what needed jq, which install-tools may have just installed"
 bash "${dotfiles_home}/scripts/setup-ai.sh"
