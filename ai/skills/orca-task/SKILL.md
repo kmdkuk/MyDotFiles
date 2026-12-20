@@ -177,7 +177,7 @@ orca orchestration worker-start --environment local --worktree current --agent a
 - レビューの指摘と対応
 - 決めてほしいこと
 - 範囲外で見つかった問題と、Issue にするかの確認
-- マージの後、振り返りを書いてから片付けの確認をもう一度すること
+- 片付けの確認は、マージの後に振り返りを書いてから別に聞くこと
 
 許可が出たら:
 
