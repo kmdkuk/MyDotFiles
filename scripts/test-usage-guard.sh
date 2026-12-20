@@ -3,7 +3,11 @@
 # Runs on Linux and macOS (bash 3.2). Fake claude and agy stand in for the real CLIs.
 #
 # usage: test-usage-guard.sh
+# The scripts under test run with the same bash as this test ("$BASH"), so running it
+# with /bin/bash on macOS tests bash 3.2.
 set -u
+
+echo "test-usage-guard: bash $BASH_VERSION ($BASH)"
 
 repo_root=$(cd "$(dirname "$0")/.." && pwd)
 guard=$repo_root/ai/usage-guard/usage-guard.sh
@@ -35,7 +39,11 @@ printf '%s\n' "$@" >"$log.args"
 env | grep -E '^(ORCA_|CLAUDE)' >"$log.env"
 echo call >>"$log.calls"
 if [ -n "${FAKE_SLEEP:-}" ]; then
-    sleep "$FAKE_SLEEP"
+    # Stop the sleep too when the guard times us out.
+    sleep "$FAKE_SLEEP" &
+    spid=$!
+    trap 'kill "$spid" 2>/dev/null; exit 143' TERM
+    wait "$spid"
 fi
 cat "$log.out" 2>/dev/null
 EOF
@@ -57,7 +65,7 @@ fail() {
 }
 # check NAME COMMAND...: the case passes when the command succeeds.
 check() {
-    local name=$1
+    local name="$1"
     shift
     if "$@"; then ok; else fail "$name"; fi
 }
@@ -72,7 +80,7 @@ elapsed() { echo $(($(date +%s) - start)); }
 
 # wait_until SECONDS COMMAND...: poll until the command succeeds.
 wait_until() {
-    local n=$(($1 * 5))
+    local n="$(($1 * 5))"
     shift
     while [ "$n" -gt 0 ]; do
         "$@" && return 0
@@ -142,11 +150,11 @@ put_agy() {
          claude_gpt: {five_hour: {used_percentage: $p5}, seven_day: {used_percentage: $p7}}}' >"$agy_cache"
 }
 
-guard_status() { bash "$guard" status; }
+guard_status() { "$BASH" "$guard" status; }
 stage() { guard_status | head -n 1; }
 cache_value() { jq -c "$2" "$1" 2>/dev/null; }
 
-hook() { printf '%s' "$1" | bash "$guard" pre-tool-use; }
+hook() { printf '%s' "$1" | "$BASH" "$guard" pre-tool-use; }
 bash_call() { jq -cn --arg c "$1" '{tool_name: "Bash", tool_input: {command: $c}}'; }
 file_call() { jq -cn --arg t "$1" --arg p "$2" '{tool_name: $t, tool_input: {file_path: $p}}'; }
 agent_call='{"tool_name":"Agent","tool_input":{"prompt":"x"}}'
@@ -185,7 +193,7 @@ reason() { hook "$1" | jq -r '.hookSpecificOutput.permissionDecisionReason'; }
 new_env
 with_fake claude
 claude_says "$claude_text"
-bash "$guard" refresh claude
+"$BASH" "$guard" refresh claude
 check "1 claude refresh" eq "$(cache_value "$claude_cache" '[.updated_at, .five_hour, .seven_day]')" \
     '[2000000000,{"used_percentage":16,"resets":"Dec 20, 4:30pm (Asia/Tokyo)"},{"used_percentage":3,"resets":"Dec 27, 10am (Asia/Tokyo)"}]'
 
@@ -193,7 +201,7 @@ check "1 claude refresh" eq "$(cache_value "$claude_cache" '[.updated_at, .five_
 new_env
 with_fake claude
 claude_says "$claude_text"
-ORCA_PANE_KEY=x CLAUDECODE=1 CLAUDE_CODE_SESSION_ID=x bash "$guard" refresh claude
+ORCA_PANE_KEY=x CLAUDECODE=1 CLAUDE_CODE_SESSION_ID=x "$BASH" "$guard" refresh claude
 check "2 claude arguments" eq "$(tr '\n' ' ' <"$FAKE_DIR/claude.args")" \
     '-p /usage --no-session-persistence --settings {"disableAllHooks":true} --output-format json '
 check "2 parent session variables removed" eval '! grep -Eq "^(ORCA_PANE_KEY|CLAUDECODE|CLAUDE_CODE_SESSION_ID)=" "$FAKE_DIR/claude.env"'
@@ -203,42 +211,42 @@ check "2 CLAUDE_CONFIG_DIR kept" grep -q "^CLAUDE_CONFIG_DIR=$CLAUDE_CONFIG_DIR\
 new_env
 with_fake claude
 claude_says 'Current session: 79.9% used · resets Dec 20, 4:30pm (Asia/Tokyo)'
-bash "$guard" refresh claude
+"$BASH" "$guard" refresh claude
 check "3 decimal percentage" eq "$(cache_value "$claude_cache" '.five_hour.used_percentage')" 79.9
 
 # 4
 new_env
 with_fake claude
 claude_says 'Current session: 16% used · 52m of 5h · resets Dec 20, 4:30pm (Asia/Tokyo)'
-bash "$guard" refresh claude
+"$BASH" "$guard" refresh claude
 check "4 only the 5h line" eq "$(cache_value "$claude_cache" '[has("five_hour"), has("seven_day")]')" '[true,false]'
 put_claude 1 1
 before=$(cat "$claude_cache")
 claude_says 'nothing here'
-bash "$guard" refresh claude
+"$BASH" "$guard" refresh claude
 check "4 no usage lines keeps the cache" eq "$(cat "$claude_cache")" "$before"
 jq -n --arg r "$claude_text" '{is_error: true, result: $r}' >"$FAKE_DIR/claude.out"
-bash "$guard" refresh claude
+"$BASH" "$guard" refresh claude
 check "4 is_error keeps the cache" eq "$(cat "$claude_cache")" "$before"
 echo 'not json' >"$FAKE_DIR/claude.out"
-bash "$guard" refresh claude
+"$BASH" "$guard" refresh claude
 check "4 not JSON keeps the cache" eq "$(cat "$claude_cache")" "$before"
 
 # 5
 new_env
 with_fake claude
 claude_says "$claude_text"
-bash "$guard" refresh claude
-CLAUDE_CONFIG_DIR=$CLAUDE_CONFIG_DIR/ bash "$guard" refresh claude
+"$BASH" "$guard" refresh claude
+CLAUDE_CONFIG_DIR=$CLAUDE_CONFIG_DIR/ "$BASH" "$guard" refresh claude
 check "5 trailing slash is the same account" eq "$(ls "$cache" | grep -c '^claude-.*\.json$')" 1
-CLAUDE_CONFIG_DIR=$T/other bash "$guard" refresh claude
+CLAUDE_CONFIG_DIR=$T/other "$BASH" "$guard" refresh claude
 check "5 another config dir is another cache" eq "$(ls "$cache" | grep -c '^claude-.*\.json$')" 2
 
 # 6
 new_env
 with_fake agy
 printf '%s\n' "$agy_json" >"$FAKE_DIR/agy.out"
-bash "$guard" refresh antigravity
+"$BASH" "$guard" refresh antigravity
 check "6 antigravity arguments" eq "$(tr '\n' ' ' <"$FAKE_DIR/agy.args")" 'usage --json '
 check "6 antigravity refresh" eq "$(cache_value "$agy_cache" '
     (.gemini.five_hour.used_percentage - 3.0 | fabs) < 0.01
@@ -254,14 +262,14 @@ with_fake agy
 put_agy 1 1 1 1
 before=$(cat "$agy_cache")
 echo '{"status":"ERROR"}' >"$FAKE_DIR/agy.out"
-bash "$guard" refresh antigravity
+"$BASH" "$guard" refresh antigravity
 check "7 antigravity failure keeps the cache" eq "$(cat "$agy_cache")" "$before"
 
 # 8
 new_env
 put_claude 1 1
 before=$(cat "$claude_cache")
-bash "$guard" refresh
+"$BASH" "$guard" refresh
 check "8 missing CLIs are not an error" eq "$?" 0
 check "8 missing CLIs keep the cache" eq "$(cat "$claude_cache")" "$before"
 check "8 no antigravity cache" test ! -e "$agy_cache"
@@ -271,11 +279,11 @@ new_env
 with_fake claude
 claude_says "$claude_text"
 start=$(date +%s)
-FAKE_SLEEP=60 USAGE_GUARD_TIMEOUT=2 bash "$guard" refresh claude
+FAKE_SLEEP=10 USAGE_GUARD_TIMEOUT=2 "$BASH" "$guard" refresh claude
 check "9 timeout returns" test "$(elapsed)" -le 5
 check "9 timeout keeps the cache" test ! -e "$claude_cache"
 start=$(date +%s)
-USAGE_GUARD_TIMEOUT=5 bash "$guard" refresh claude
+USAGE_GUARD_TIMEOUT=5 "$BASH" "$guard" refresh claude
 check "9 quick command does not wait for the watcher" test "$(elapsed)" -le 2
 check "9 quick command writes the cache" test -s "$claude_cache"
 
@@ -283,7 +291,7 @@ check "9 quick command writes the cache" test -s "$claude_cache"
 new_env
 with_fake claude
 claude_says "$(printf 'Current session: 16%% used · 52m of 5h  \r\nCurrent week (all models): 3%% used · resets Dec 27, 10am (Asia/Tokyo) \r\n')"
-bash "$guard" refresh claude
+"$BASH" "$guard" refresh claude
 check "9a no resets" eq "$(cache_value "$claude_cache" '[.five_hour, .seven_day.resets]')" \
     '[{"used_percentage":16,"resets":null},"Dec 27, 10am (Asia/Tokyo)"]'
 
@@ -294,7 +302,7 @@ echo '{"status":"SUCCESS","command":{"data":{"groups":[{"buckets":[
   {"id":"gemini-5h","remaining_fraction":null,"reset_time":"2026-12-20T07:51:06Z"},
   {"id":"gemini-weekly","remaining_fraction":0.5,"reset_time":""},
   {"id":"3p-5h","remaining_fraction":0.25,"reset_time":"2026-12-20T07:51:06.123Z"}]}]}}}' >"$FAKE_DIR/agy.out"
-bash "$guard" refresh antigravity
+"$BASH" "$guard" refresh antigravity
 check "9b null fraction skipped, empty reset_time" eq "$(cache_value "$agy_cache" '[.gemini, .claude_gpt.five_hour]')" \
     "[{\"seven_day\":{\"used_percentage\":50,\"resets_at\":null}},{\"used_percentage\":75,\"resets_at\":$(jq -n '"2026-12-20T07:51:06Z" | fromdateiso8601')}]"
 
@@ -424,6 +432,10 @@ allow "19 echo" "$(bash_call 'echo "git commit"')"
 allow "19 rg" "$(bash_call 'rg "orca worktree create" .')"
 allow "19 git log --grep" "$(bash_call 'git log --grep=commit')"
 allow "19 quoted body" "$(bash_call "orca orchestration send --to dispatch:x --body 'git commit を止めて'")"
+allow "19 comment" "$(bash_call '# note; git commit
+ls')"
+deny "19 quote inside a comment" "$(bash_call "# don't skip
+git commit -m x")"
 
 # 20
 new_env
@@ -495,8 +507,8 @@ with_fake claude
 claude_says "$claude_text"
 put_claude 10 10 400
 start=$(date +%s)
-out=$(FAKE_SLEEP=2 hook "$(bash_call 'git status')")
-check "25 hook does not wait for the refresh" test "$(elapsed)" -le 1
+out=$(FAKE_SLEEP=4 hook "$(bash_call 'git status')")
+check "25 hook does not wait for the refresh" test "$(elapsed)" -le 2
 refreshed() { [ "$(cache_value "$claude_cache" .updated_at)" = "$now" ] && [ ! -d "$claude_lock" ]; }
 check "25 background refresh" wait_until 10 refreshed
 check "25 CLI called once" eq "$(calls claude)" 1
@@ -528,7 +540,7 @@ sleep 1
 check "25b recent attempt, no refresh" eq "$(calls claude)" 1
 echo "$((now - 301))" >"$claude_attempt"
 hook "$(bash_call 'git status')" >/dev/null
-called_twice() { [ "$(calls claude)" = 2 ]; }
+called_twice() { [ "$(calls claude)" = 2 ] && [ ! -d "$claude_lock" ]; }
 check "25b old attempt, refresh" wait_until 10 called_twice
 
 # 25c
@@ -550,7 +562,11 @@ check "25c no CLI, no refresh" test ! -e "$claude_attempt"
 
 orca_hook='{"matcher":"*","hooks":[{"type":"command","command":"/orca/hooks/pre-tool-use.sh"}]}'
 source_hook=$(jq -c '.hooks.PreToolUse[0]' "$repo_root/ai/claude-hooks.json")
-setup_ai() { bash "$1/scripts/setup-ai.sh" --home "$H" "${@:2}" >/dev/null 2>&1; }
+setup_ai() {
+    local dir="$1"
+    shift
+    "$BASH" "$dir/scripts/setup-ai.sh" --home "$H" ${1+"$@"} >/dev/null 2>&1
+}
 settings_hooks() { jq -c '.hooks.PreToolUse' "$H/.claude/settings.json"; }
 
 # 26

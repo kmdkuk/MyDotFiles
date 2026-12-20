@@ -87,7 +87,12 @@ else
     exit 1
 fi
 
-if bash "${dotfiles_home}/scripts/test-usage-guard.sh"; then
+# On macOS, /bin/bash is 3.2, which the scripts must support; "bash" on PATH may be newer.
+test_bash=bash
+if [ "$(uname)" == 'Darwin' ]; then
+    test_bash=/bin/bash
+fi
+if "$test_bash" "${dotfiles_home}/scripts/test-usage-guard.sh"; then
     echo "OK: usage guard tests passed"
 else
     echo "ERROR: usage guard tests failed"

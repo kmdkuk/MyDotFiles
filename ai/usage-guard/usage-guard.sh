@@ -48,7 +48,7 @@ guard_disabled() {
 }
 
 claude_config_dir() {
-    local dir=${CLAUDE_CONFIG_DIR:-$HOME/.claude}
+    local dir="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
     while [ "${dir%/}" != "$dir" ] && [ "$dir" != / ]; do
         dir=${dir%/}
     done
@@ -107,7 +107,7 @@ cache_old() {
 }
 
 write_file() {
-    local file=$1 content=$2 tmp
+    local file="$1" content="$2" tmp
     mkdir -p "$cache_dir" || return 1
     tmp=$(mktemp "$cache_dir/.tmp.XXXXXX") || return 1
     if printf '%s\n' "$content" >"$tmp" && mv -f "$tmp" "$file"; then
@@ -122,7 +122,7 @@ write_file() {
 # macOS has no timeout(1). The command writes to the caller's stdout (a file), so
 # nothing waits on the watcher's output.
 run_with_timeout() {
-    local secs=$1 pid watcher status
+    local secs="$1" pid watcher status
     shift
     "$@" &
     pid=$!
@@ -171,8 +171,12 @@ EOF
 }
 
 take_lock() {
-    local lock=$1
+    local lock="$1"
     if ! mkdir "$lock" 2>/dev/null; then
+        # The holder may not have written ts yet; give it a moment before calling it stale.
+        if [ ! -s "$lock/ts" ]; then
+            sleep 1
+        fi
         older_than "$lock/ts" "$lock_stale_after" || return 1
         rm -rf "$lock"
         mkdir "$lock" 2>/dev/null || return 1
@@ -220,7 +224,7 @@ end'
 
 # Refresh one target. A failure leaves the cache as it is; its age then marks it unknown.
 refresh_target() {
-    local target=$1 out json
+    local target="$1" out json
     target_paths "$target" || return 0
     command -v "$cli" >/dev/null 2>&1 || return 0
     mkdir -p "$cache_dir" || return 0
@@ -249,7 +253,7 @@ refresh_target() {
 }
 
 cmd_refresh() {
-    local target=${1:-all}
+    local target="${1:-all}"
     case "$target" in
         claude | antigravity | all) ;;
         *)
@@ -394,6 +398,8 @@ BEGIN { q = ""; w = ""; inw = 0; nw = 0 }
       if (c == "\"") q = ""; else w = w c
       i++; continue
     }
+    # A "#" that starts a word starts a comment; the newline still ends the command.
+    if (c == "#" && !inw) break
     if (c == "\047" || c == "\"") { q = c; inw = 1; i++; continue }
     if (c == "\\") {
       if (i < n) { w = w substr(s, i + 1, 1); inw = 1; i += 2 } else { cont = 1; i++ }
