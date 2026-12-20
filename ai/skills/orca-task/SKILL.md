@@ -34,6 +34,7 @@ description: タスク（Issue など）を Orca の worktree に渡し、そこ
 ## メイン: 振り分け
 
 1. 意思決定が要るタスク（やるか未定、仕様が決まっていない）は渡さず、先にユーザーに聞く
+   - PR ができた後の途中から渡すときは、PR 本文にレビューの対応が書かれているかを先に確かめ、なければ足してから渡す
 2. Issue とユーザーの依頼文だけを読み、タスク担当者の effort を下の基準で選ぶ。コードは読まない（調べるのは担当者の仕事で、二重になる）。選んだ理由をユーザーに一言で伝える
 3. `git fetch` してから、`orca repo list --json` でリポジトリの id、`git symbolic-ref refs/remotes/origin/HEAD` でデフォルトブランチ（`refs/remotes/origin/master` なら `master`）を確かめる
 4. worktree とタスク担当者のセッションを Orca に作らせる。担当者は `--surface chat` でチャットとして起動する（Orca の設定が CLI だと端末になり、読みにくく、`orca agent send` も届かない）。Orca の画面でその worktree を開けば、担当者と、担当者が起動したセッションが見える
@@ -74,19 +75,22 @@ orca worktree create --repo id:<repoId> --name <短い名前> --base-branch orig
 
 計画、判断、差分の確認、コミット・push・PR・マージ・片付けを受け持つ。コードの編集は基本、実装者に任せる。
 
+- 途中から引き継いだ PR の本文にレビューの対応が書かれていなければ、ユーザーに伝える
 - 最初に `orca skills get orchestration` で Orca の手引きを読み込む。コマンドの細部はそちらに従う
 - ワーカーへの依頼文は英語でファイルツールで書き、`.orca-task/`（コミットされない）に置いて `--spec-file` / `--body-file` で渡す（ヒアドキュメントは使わない）。報告は日本語で返させる
 - `worker-start` で起動したワーカーは、受領の `dispatchId` を役割と一緒に控える（再依頼、`reply`、片付けで使う）
 - スキル化の候補に気づいたら `.orca-task/skill-candidates.md` にメモする（書式と使い方は wrap-up スキルの「スキル化の候補」）
 - ワーカーが終わるたびに `git status` で、頼んでいないファイルの変更がないか確かめる
 - レビュー担当は、結果を受け取って再レビューが要らないと決めたら `orca orchestration worker-release --dispatch <dispatchId>` で閉じてよい。実装者はレビューの指摘を戻すために、マージまで開いておく
-- 各ターンは全文脈を読み直すので、確認のコマンドは 1 回の呼び出しにまとめる（例: `git status --short && git diff --stat && git log --oneline origin/<デフォルトブランチ>..HEAD`）
+- 確認のコマンドは 1 回の呼び出しにまとめる（例: `git status --short && git diff --stat && git log --oneline origin/<デフォルトブランチ>..HEAD`）
 
 ### 1. 計画
 
 - プロジェクトの AGENTS.md・CLAUDE.md、関係する文書・ADR を読んでから立てる
 - `.orca-task/plan.md` に書き、`.orca-task/` を `$(git rev-parse --git-path info/exclude)` に足してコミットされないようにする
 - 項目: 目的、方針、変えるファイル、テスト、文書の更新、リスク、未決事項
+  - hook など毎回動くものは、速さの上限を受け入れ条件に書く
+  - 同じファイルを触る並行タスクがあれば、マージの順番を書く
 - 書き始める前に、自分で編集するか実装者に任せるかを「3. 実装」の条件で決め、計画に書く
 - 実装者に渡すなら、判断しなくて済む細かさで書く: ファイルごとの変更、新しい関数・型の名前と役割、文言のキーと各言語の文、テストケース（入力と期待）、実行する検証コマンド、迷いやすい点とその答え。自分で編集するなら（「3. 実装」）要点だけでよい
 
@@ -98,6 +102,8 @@ orca worktree create --repo id:<repoId> --name <短い名前> --base-branch orig
 - 画面の見た目、文言・用語、利用者から見える振る舞いを決める
 - 認証・認可、DB スキーマ、インフラ、データ保持、料金、本番に関わる
 - 機能の削除、依存パッケージの追加、公開 API の変更
+- やり方の候補が複数ある（データの取り方、既存の仕組みに乗るかなど）
+- 方針の根拠が外部の記事や仕様にある
 
 自分が既定の effort で動いていて、文書だけの変更でなければ、Antigravity に計画をレビューさせる（`low` や文書だけの変更は省く。PR のレビューで足りる）。依頼文は cross-review スキルの「依頼する」と同じ中身で、対象は `.orca-task/plan.md`。計画のレビューは Gemini で計画役を受け持つ Neon に、既定の effort（Antigravity では Medium）でさせる。
 

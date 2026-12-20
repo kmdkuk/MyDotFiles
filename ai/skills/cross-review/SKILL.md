@@ -36,6 +36,7 @@ orca orchestration worker-start --environment local --spec-file <依頼文> --wo
 2. 指摘ごとに妥当か判断する。妥当なものだけ直し、見送るものは理由を残す
 3. 直したら検証コマンドをもう一度通す
 4. 直した量が多ければ、同じレビュー担当に再レビューを頼む。往復は2回までにする
+5. PR があれば、`gh pr edit --body-file` で本文に直したことと、見送ったものとその理由を足す（引き継いだ担当者が確かめられるように）
 
 ```bash
 orca orchestration send --to dispatch:<dispatchId> --subject '<件名>' --body-file <依頼文>
