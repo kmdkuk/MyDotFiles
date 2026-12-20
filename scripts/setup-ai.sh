@@ -81,7 +81,7 @@ $desired" in *"	$1
     return 1
 }
 add_desired() {
-    local src=$1 dest=$2
+    local src="$1" dest="$2"
     if is_desired "$dest"; then
         echo "setup-ai: two sources for $dest" >&2
         exit 1
@@ -152,7 +152,7 @@ done
 
 # True when a directory above $1 is a link that is about to be removed.
 under_stale() {
-    local dir=${1%/*}
+    local dir="${1%/*}"
     while [ "$dir" != "$home_dir" ] && [ -n "$dir" ]; do
         case "
 $stale" in *"
@@ -320,7 +320,7 @@ else
     fi
 
     write_json() {
-        local file=$1 content=$2
+        local file="$1" content="$2"
         if [ -s "$file" ] &&
             [ "$(jq -S -c . "$file" | tr -d '\r')" = "$(printf '%s' "$content" | jq -S -c . | tr -d '\r')" ]; then
             return 0
