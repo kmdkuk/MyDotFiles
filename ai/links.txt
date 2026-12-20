@@ -10,3 +10,4 @@ skills/*:.claude/skills/
 skills/*:.gemini/config/skills/
 @private/*:.claude/skills/
 @private/obsidian-log:.gemini/config/skills/
+usage-guard:.claude/usage-guard

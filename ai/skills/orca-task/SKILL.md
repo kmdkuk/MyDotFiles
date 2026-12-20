@@ -17,6 +17,20 @@ description: タスク（Issue など）を Orca の worktree に渡し、そこ
 - ネストはここまで。実装者とレビュー担当は、ほかのエージェントを起動しない
 - `ORCA_AGENT_SESSION_ID` も `ORCA_TERMINAL_HANDLE` もなければ Orca の外なので、使えないことを伝えて止める
 
+## 利用枠
+
+`bash ~/.claude/usage-guard/usage-guard.sh status` で、Claude と Antigravity の枠の段階（`ok` `low` `no-new-work` `stop` `unknown`）とリセットの時刻を確かめる。`no-new-work` 以上では hook も止める。段階としきい値は `ai/README.md` の「利用枠のガード」。
+
+- メイン: worktree を作る前に確かめる。`claude` が `ok`・`unknown` なら 4 件まで、`low` なら進行中を含めて 2 件まで。`no-new-work` 以上なら振り分けず、リセットをユーザーに伝える
+- タスク担当者: 計画レビュー・実装者・PR レビューを起動する前と、マージの前に確かめる
+  - `claude` が `low`: Claude のサブエージェントを使わない。実装者は 1 人
+  - `claude` が `no-new-work`: Claude の実装者を新しく起動しない。起動済みの実装者か、自分で編集するタスクなら自分で、今の段階を終える。次の段階に進む前に、ユーザーにリセットを伝えて、待つか聞く
+  - `claude` が `stop`（または hook に止められた）: 実装者に `send` で編集を止めて報告させる。handoff スキルで引き継ぎメモを書き、push 済みかどうかとリセットをユーザーに伝えて区切る
+  - `antigravity-gemini` が `no-new-work` 以上: Antigravity のレビューを起動しない。リセットを待つか、Claude にレビューさせるか（Claude の枠を使う）をユーザーに聞く
+  - 再開: リセットの後、ユーザーが担当者のセッションで再開を頼む。`status` で段階を確かめ、handoff スキルの「再開する」に従う。閉じたワーカーは `send` で再開できる
+- effort は残量で変えない
+- 止めるのをやめる（`~/.cache/agent-usage/disabled` を作る）のはユーザーだけ。エージェントは自分で作らない
+
 ## メイン: 振り分け
 
 1. 意思決定が要るタスク（やるか未定、仕様が決まっていない）は渡さず、先にユーザーに聞く
