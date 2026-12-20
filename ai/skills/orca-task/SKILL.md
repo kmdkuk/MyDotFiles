@@ -55,12 +55,14 @@ orca worktree create --repo id:<repoId> --name <短い名前> --base-branch orig
 
 | effort | 当てはまるタスク |
 |---|---|
-| `low` | 直し方が Issue に書いてあり、変える場所が 1〜2 ファイルで決まっている（誤字、文言、設定値、依存の版上げ） |
-| `medium` | やることは明らかで、既存の作りに沿って足す・直す。調べる範囲が 1 つの機能に収まる |
-| `high` | 方針の候補が複数あり選ぶ必要がある、複数の機能・層にまたがる、原因の調査から要る不具合 |
-| `xhigh` | 設計を変える、計算モデル・並行処理・セキュリティ・データの移行に関わる |
+| `low` | やることが決まっていて、既存の作りに沿って足す・直す（誤字、文言、設定値、依存の版上げ、決まった内容の文書変更を含む）。調べる範囲が 1 つの機能に収まる |
+| `medium` | 方針の候補が複数あり選ぶ必要がある、複数の機能・層にまたがる、原因の調査から要る不具合 |
+| `high` | 設計を変える、計算モデル・並行処理・セキュリティ・データの移行に関わる |
+| `xhigh` | `high` に当たり、さらに影響が広く、間違えたときの手戻りが大きい |
 
-迷ったら、間違えたときの手戻りが大きいほうを選ぶ。`max` は使わず、`xhigh` でも足りないタスクは分ける。
+文書だけの変更（スキル、README、設定の説明など）は、内容に関係なく `medium` までにする。
+
+迷ったら低いほうを選ぶ。足りなければ、ユーザーが担当者に effort を上げるよう頼む。`max` は使わず、`xhigh` でも足りないタスクは分ける。
 
 ## タスク担当者
 
@@ -91,7 +93,7 @@ orca worktree create --repo id:<repoId> --name <短い名前> --base-branch orig
 - 認証・認可、DB スキーマ、インフラ、データ保持、料金、本番に関わる
 - 機能の削除、依存パッケージの追加、公開 API の変更
 
-自分の effort が `medium` 以上なら、Antigravity に計画をレビューさせる（`low` は省く。差分が小さく、PR のレビューで足りる）。依頼文は cross-review スキルの「依頼する」と同じ中身で、対象は `.orca-task/plan.md`。effort は、自分が `medium` なら `low`、`high` / `xhigh` なら `medium`。
+自分の effort が `high` 以上なら、Antigravity に計画をレビューさせる（`low` / `medium` は省く。PR のレビューで足りる）。依頼文は cross-review スキルの「依頼する」と同じ中身で、対象は `.orca-task/plan.md`。effort は、自分が `high` なら `low`、`xhigh` なら `medium`。
 
 ```bash
 orca orchestration worker-start --environment local --worktree current --agent antigravity --model gemini-4-neon --effort <effort> --keep-open --task-title 'Review plan: <タスク>' --spec-file <依頼文> --json
@@ -104,6 +106,7 @@ orca orchestration worker-start --environment local --worktree current --agent a
 次のどれかに当たるときは、実装者を作らずに自分で編集する。そうするときは理由をユーザーに一言で伝え、検証の手順は守る。
 
 - 小さいタスク: 自分の effort が `low` / `medium` で、変更が 3 ファイル・合わせて 50 行ほどに収まる見込み。実装者に任せると、細かい計画を書く手間と、実装者がコードを読み直す手間（数万トークン）のほうが、Sonnet で書いて浮く分より重くなる
+- 文書だけの変更（自分の effort に関係なく）。文書は書きにくさで実装者を分ける意味がない
 - 自分の effort が `low` / `medium` で、書くのが難しく Opus の実装者が要る（同じモデルを分ける意味がない）
 - 調べながら直す不具合で、試した結果を見て次の手を決める必要がある（判断と編集を切り離せない）
 
