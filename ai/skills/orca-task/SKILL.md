@@ -34,17 +34,17 @@ description: タスク（Issue など）を Orca の worktree に渡し、そこ
 ## メイン: 振り分け
 
 1. 意思決定が要るタスク（やるか未定、仕様が決まっていない）は渡さず、先にユーザーに聞く
-2. Issue とユーザーの依頼文だけを読み、タスク担当者の effort を下の表で選ぶ。コードは読まない（調べるのは担当者の仕事で、二重になる）。選んだ理由をユーザーに一言で伝える
+2. Issue とユーザーの依頼文だけを読み、タスク担当者の effort を下の基準で選ぶ。コードは読まない（調べるのは担当者の仕事で、二重になる）。選んだ理由をユーザーに一言で伝える
 3. `git fetch` してから、`orca repo list --json` でリポジトリの id、`git symbolic-ref refs/remotes/origin/HEAD` でデフォルトブランチ（`refs/remotes/origin/master` なら `master`）を確かめる
 4. worktree とタスク担当者のセッションを Orca に作らせる。担当者は `--surface chat` でチャットとして起動する（Orca の設定が CLI だと端末になり、読みにくく、`orca agent send` も届かない）。Orca の画面でその worktree を開けば、担当者と、担当者が起動したセッションが見える
 
 ```bash
-orca worktree create --repo id:<repoId> --name <短い名前> --base-branch origin/<デフォルトブランチ> --issue <番号> --no-parent --agent claude --surface chat --model claude-opus-5-5 --effort <選んだ effort> --prompt '<依頼>' --json
+orca worktree create --repo id:<repoId> --name <短い名前> --base-branch origin/<デフォルトブランチ> --issue <番号> --no-parent --agent claude --surface chat --model claude-opus-5-5 [--effort low] --prompt '<依頼>' --json
 ```
 
 作成の結果は `--json` の出力全体（`ok` と `result.worktree.path`）で確かめる。失敗に見えても再実行しない（同じ名前の worktree と担当者が二重にでき、名前に `-2` が付く）。まず `orca worktree list --json` か `orca worktree ps` で、できているかを確かめる。
 
-依頼は短くてよい: 「orca-task スキルのタスク担当者として、Issue #<番号>（またはタスクの説明）を進めて。effort は <effort>（理由）。デフォルトブランチは <名前>」。Issue がなければ `--issue` を外す。
+依頼は短くてよい: 「orca-task スキルのタスク担当者として、Issue #<番号>（またはタスクの説明）を進めて。デフォルトブランチは <名前>」。`low` にしたときは「effort は low（理由）」を添える。Issue がなければ `--issue` を外す。
 
 依頼にマージや片付けの許可を書かない。ユーザーが振り分けの前に「マージまで進めて」と言っていても書かない。マージの判断は、PR ができてから担当者のセッションでユーザーがする。
 
@@ -53,14 +53,22 @@ orca worktree create --repo id:<repoId> --name <短い名前> --base-branch orig
 
 タスク担当者の effort:
 
-| effort | 当てはまるタスク |
-|---|---|
-| `low` | 直し方が Issue に書いてあり、変える場所が 1〜2 ファイルで決まっている（誤字、文言、設定値、依存の版上げ） |
-| `medium` | やることは明らかで、既存の作りに沿って足す・直す。調べる範囲が 1 つの機能に収まる |
-| `high` | 方針の候補が複数あり選ぶ必要がある、複数の機能・層にまたがる、原因の調査から要る不具合 |
-| `xhigh` | 設計を変える、計算モデル・並行処理・セキュリティ・データの移行に関わる |
+- ふつうは既定（`--effort` を付けない）。既定はそのモデルで大半のタスクに合うよう調整されている
+- 直す内容が決まっていて機械的に変えるだけ（誤字、文言、設定値、依存の版上げ、内容の決まった文書変更）なら `low`
+- 振り分けの時点で既定より上げない。上げるのは結果が外れたとき（「外れたときの上げ方」）
+- 文書だけの変更（スキル、README、設定の説明など）は `low` か既定にする
 
-迷ったら、間違えたときの手戻りが大きいほうを選ぶ。`max` は使わず、`xhigh` でも足りないタスクは分ける。
+## 外れたときの上げ方
+
+担当者・実装者・レビュー担当に共通。effort とモデルは、結果が外れたときだけ上げる。
+
+1. まず文脈を疑う。依頼文や計画が曖昧でないか、CLAUDE.md・スキル・範囲の指定が足りているかを直して、同じ設定でやり直す
+2. 試し足りない（ファイルを読み飛ばした、検証しなかった、見直しが甘い）なら、モデルはそのままで effort を 1 段上げる
+3. 知らない（文脈を渡しても間違える、判断を誤る）なら、モデルを上げる。Claude は Sonnet → Opus、Gemini は Helium → Neon。Fable と Carbon は使わない。Opus や Neon でも外れるなら、文脈を見直すかタスクを分ける
+
+- 担当者自身を上げるのは、ユーザーが担当者に頼んだとき
+- 担当者がワーカーを上げて起動し直すときは、先にユーザーに確認する。何が外れたか、試し足りないのか知らないのか、何をどう上げるかを添える
+- `max` は使わず、`xhigh` でも足りないタスクは分ける
 
 ## タスク担当者
 
@@ -91,10 +99,10 @@ orca worktree create --repo id:<repoId> --name <短い名前> --base-branch orig
 - 認証・認可、DB スキーマ、インフラ、データ保持、料金、本番に関わる
 - 機能の削除、依存パッケージの追加、公開 API の変更
 
-自分の effort が `medium` 以上なら、Antigravity に計画をレビューさせる（`low` は省く。差分が小さく、PR のレビューで足りる）。依頼文は cross-review スキルの「依頼する」と同じ中身で、対象は `.orca-task/plan.md`。effort は、自分が `medium` なら `low`、`high` / `xhigh` なら `medium`。
+自分が既定の effort で動いていて、文書だけの変更でなければ、Antigravity に計画をレビューさせる（`low` や文書だけの変更は省く。PR のレビューで足りる）。依頼文は cross-review スキルの「依頼する」と同じ中身で、対象は `.orca-task/plan.md`。計画のレビューは Gemini で計画役を受け持つ Neon に、既定の effort（Antigravity では Medium）でさせる。
 
 ```bash
-orca orchestration worker-start --environment local --worktree current --agent antigravity --model gemini-4-neon --effort <effort> --keep-open --task-title 'Review plan: <タスク>' --spec-file <依頼文> --json
+orca orchestration worker-start --environment local --worktree current --agent antigravity --model gemini-4-neon --keep-open --task-title 'Review plan: <タスク>' --spec-file <依頼文> --json
 ```
 
 指摘を判断して計画を直す。再レビューは、方針が大きく変わったときだけ 1 回。レビューで計画が大きく変わり、上の条件に当たるようになったらユーザーに見せる。
@@ -103,8 +111,8 @@ orca orchestration worker-start --environment local --worktree current --agent a
 
 次のどれかに当たるときは、実装者を作らずに自分で編集する。そうするときは理由をユーザーに一言で伝え、検証の手順は守る。
 
-- 小さいタスク: 自分の effort が `low` / `medium` で、変更が 3 ファイル・合わせて 50 行ほどに収まる見込み。実装者に任せると、細かい計画を書く手間と、実装者がコードを読み直す手間（数万トークン）のほうが、Sonnet で書いて浮く分より重くなる
-- 自分の effort が `low` / `medium` で、書くのが難しく Opus の実装者が要る（同じモデルを分ける意味がない）
+- 小さいタスク: 変更が 3 ファイル・合わせて 50 行ほどに収まる見込み。実装者に任せると、細かい計画を書く手間と、実装者がコードを読み直す手間（数万トークン）のほうが、Sonnet で書いて浮く分より重くなる
+- 文書だけの変更（自分の effort に関係なく）。文書は書きにくさで実装者を分ける意味がない
 - 調べながら直す不具合で、試した結果を見て次の手を決める必要がある（判断と編集を切り離せない）
 
 それ以外は実装者を起動する。モデルと effort は、判断の重さではなくコードの書きにくさで選ぶ（判断は計画で済ませる）。
@@ -112,11 +120,11 @@ orca orchestration worker-start --environment local --worktree current --agent a
 | 実装者 | 当てはまる変更 |
 |---|---|
 | `claude-sonnet-5-5`・`low` | 文言、文書、設定だけ |
-| `claude-sonnet-5-5`・`medium` | 計画どおりにコードを書く、ふつうの変更 |
-| `claude-opus-5-5`・`medium` | 自分の effort が `high` / `xhigh` で、計画が決まっていても書くのが難しい（アルゴリズム、並行処理、型の込み入った作り替え）。長い履歴を持つ自分より、新しい文脈の `medium` に書かせるほうが安い |
+| `claude-sonnet-5-5`・既定 | 計画どおりにコードを書く、ふつうの変更 |
+| `claude-opus-5-5`・既定 | 計画が決まっていても書くのが難しい（アルゴリズム、並行処理、型の込み入った作り替え）。長い履歴を持つ自分より、新しい文脈に書かせるほうが安い |
 
 ```bash
-orca orchestration worker-start --environment local --worktree current --agent claude --model <モデル> --effort <effort> --keep-open --task-title 'Implement: <タスク>' --spec-file <依頼文> --json
+orca orchestration worker-start --environment local --worktree current --agent claude --model <モデル> [--effort low] --keep-open --task-title 'Implement: <タスク>' --spec-file <依頼文> --json
 ```
 
 依頼文に入れること:
@@ -140,10 +148,17 @@ orca orchestration worker-start --environment local --worktree current --agent c
 
 ### 5. PR のレビュー
 
-Antigravity にレビューさせる。依頼文は cross-review スキルの「依頼する」と同じ中身で、範囲は `git diff origin/<デフォルトブランチ>...HEAD`。モデルは、自分の effort が `low` / `medium` なら `gemini-4-hydrogen`、`high` / `xhigh` なら `gemini-4-neon`。effort は `medium`、差分が数行なら `low`。
+Antigravity にレビューさせる。依頼文は cross-review スキルの「依頼する」と同じ中身で、範囲は `git diff origin/<デフォルトブランチ>...HEAD`。モデルと effort は、品質の基準を満たす最も低い段階を選ぶ（Gemini API の公式の指針）。
+
+| レビュー担当 | 当てはまる差分 |
+|---|---|
+| `gemini-helium`・`low` | 文書だけ、差分が数行、または自分が `low` で動いた |
+| `gemini-4-neon`・既定（Medium） | それ以外のコードの差分 |
+
+見落としや判断の誤りがあれば「外れたときの上げ方」に従う（`xhigh` は `high` でも外れたときだけ）。
 
 ```bash
-orca orchestration worker-start --environment local --worktree current --agent antigravity --model <モデル> --effort <effort> --keep-open --task-title 'Review PR: <タスク>' --spec-file <依頼文> --json
+orca orchestration worker-start --environment local --worktree current --agent antigravity --model <モデル> [--effort low] --keep-open --task-title 'Review PR: <タスク>' --spec-file <依頼文> --json
 ```
 
 1. 指摘ごとに妥当か判断する。直すものは直し方を決めて実装者に `send` で戻す（「3. 実装」の条件に当たれば自分で直す）
