@@ -37,9 +37,11 @@ orca orchestration worker-start --environment local --spec-file <依頼文> --wo
 3. 直したら検証コマンドをもう一度通す
 4. 直した量が多ければ、同じレビュー担当に再レビューを頼む。往復は2回までにする
 
-```bash
-orca orchestration send --to dispatch:<dispatchId> --subject '<件名>' --body-file <依頼文>
-```
+   ```bash
+   orca orchestration send --to dispatch:<dispatchId> --subject '<件名>' --body-file <依頼文>
+   ```
+
+5. PR があれば、`gh pr edit --body-file` で本文に直したことと、見送ったものとその理由を足す（引き継いだ担当者が確かめられるように）
 
 ## 報告
 
