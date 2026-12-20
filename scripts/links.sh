@@ -3,6 +3,8 @@
 # Keep this as the single source of truth so setup.sh and verify.sh
 # can never drift apart.
 
+# shellcheck disable=SC2034 # the arrays are read by the scripts that source this file
+
 DOTFILES_LINKS=(
     # fish
     ".config/fish/config.fish:.config/fish/config.fish"

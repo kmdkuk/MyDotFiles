@@ -1,0 +1,3 @@
+# Files without a shebang are sourced by bash (shell/*.sh), so check them as bash.
+shell=bash
+source-path=SCRIPTDIR

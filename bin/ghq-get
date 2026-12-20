@@ -3,6 +3,11 @@
 set -e
 
 url="$(gh-remote-list "$@")"
-if [ -n "$url" ]; then
-    ghq get $url
+urls=()
+while IFS= read -r line; do
+    [ -n "$line" ] || continue
+    urls+=("$line")
+done <<<"$url"
+if [ "${#urls[@]}" -gt 0 ]; then
+    ghq get "${urls[@]}"
 fi

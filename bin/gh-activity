@@ -74,6 +74,7 @@ fetch_commits() {
 
 fetch_contributions() {
   local from=$1 to=$2
+  # shellcheck disable=SC2016 # GraphQL query; $from and $to are GraphQL variables
   gh api graphql -f from="$from" -f to="$to" -f query='
     query($from: DateTime!, $to: DateTime!) {
       viewer {

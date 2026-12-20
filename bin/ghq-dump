@@ -6,8 +6,9 @@ function build_query() {
     repos=$1
     echo "query{"
     i=0
-    for repo in ${repos[@]}; do
-        split=(${repo//\// })
+    while IFS= read -r repo; do
+        [ -n "$repo" ] || continue
+        IFS=/ read -r -a split <<<"$repo"
         if [[ "${split[0]}" != "github.com" ]]; then
             continue
         fi
@@ -19,7 +20,7 @@ function build_query() {
         echo "    isArchived"
         echo "  },"
         i=$((i+1))
-    done
+    done <<<"$repos"
     echo "}"
 }
 
@@ -29,14 +30,15 @@ repos=$(ghq list | sort)
 
 tmp_query="/tmp/list.graphql"
 tmp_json="/tmp/repoinfo.json"
-build_query "$repos" > ${tmp_query}
-gh api graphql -f query="$(cat ${tmp_query})" > ${tmp_json}
-repo_infos=$(cat ${tmp_json} | jq '.data | map(.)')
+build_query "$repos" > "${tmp_query}"
+gh api graphql -f query="$(cat "${tmp_query}")" > "${tmp_json}"
+repo_infos=$(jq '.data | map(.)' "${tmp_json}")
 
-rm ${dump_file} > /dev/null 2>&1 || true
-touch ${dump_file}
-for repo in $repos; do
-    split=(${repo//\// })
+rm "${dump_file}" > /dev/null 2>&1 || true
+touch "${dump_file}"
+while IFS= read -r repo; do
+    [ -n "$repo" ] || continue
+    IFS=/ read -r -a split <<<"$repo"
     domain=${split[0]}
     owner=${split[1]}
     name=${split[2]}
@@ -47,5 +49,5 @@ for repo in $repos; do
     if [ -z "${repo_info}" ]; then
         continue
     fi
-    echo "${repo}" >> ${dump_file}
-done
+    echo "${repo}" >> "${dump_file}"
+done <<<"$repos"

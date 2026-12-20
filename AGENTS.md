@@ -5,6 +5,7 @@
 
 ## 検証
 - `./scripts/verify.sh`（Windows は `./windows/scripts/verify.ps1`）。`setup.sh` 済みの環境が前提
+- シェルスクリプトだけなら `./scripts/lint-shell.sh`
 - AI エージェント向けの設定だけなら `./scripts/setup-ai.sh --check`
 
 ## 決まりと落とし穴
