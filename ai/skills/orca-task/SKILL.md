@@ -64,7 +64,7 @@ orca worktree create --repo id:<repoId> --name <短い名前> --base-branch orig
 
 1. まず文脈を疑う。依頼文や計画が曖昧でないか、CLAUDE.md・スキル・範囲の指定が足りているかを直して、同じ設定でやり直す
 2. 試し足りない（ファイルを読み飛ばした、検証しなかった、見直しが甘い）なら、モデルはそのままで effort を 1 段上げる
-3. 知らない（文脈を渡しても間違える、判断を誤る）なら、モデルを上げる。Claude は Sonnet → Opus → Fable（Fable は Opus で外れたときだけ）、Gemini は Helium → Neon → Carbon
+3. 知らない（文脈を渡しても間違える、判断を誤る）なら、モデルを上げる。Claude は Sonnet → Opus、Gemini は Helium → Neon。Fable と Carbon は使わない。Opus や Neon でも外れるなら、文脈を見直すかタスクを分ける
 
 - 担当者自身を上げるのは、ユーザーが担当者に頼んだとき
 - 担当者がワーカーを上げて起動し直すときは、先にユーザーに確認する。何が外れたか、試し足りないのか知らないのか、何をどう上げるかを添える
