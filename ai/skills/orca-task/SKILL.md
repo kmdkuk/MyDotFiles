@@ -181,7 +181,7 @@ orca orchestration worker-start --environment local --worktree current --agent a
 
 許可が出たら:
 
-1. デフォルトブランチが進んで衝突する、またはマージを待っていたほかの PR が入ったときは、`git fetch` して `git rebase origin/<デフォルトブランチ>` し、検証を通し直してから `git push --force-with-lease` する（自分の PR のブランチに限る。`--force` は使わない）。衝突の解き方に判断が要るときはユーザーに聞く
+1. PR が衝突しているとき（`gh pr view --json mergeable` が `CONFLICTING`）、またはリポジトリの設定がマージ前にブランチを最新にすることを求めるときだけ、`git fetch` して `git rebase origin/<デフォルトブランチ>` し、検証を通し直してから `git push --force-with-lease` する（自分の PR のブランチに限る。`--force` は使わない）。衝突の解き方に判断が要るときはユーザーに聞く
 2. CI が通っていることを確かめ、リポジトリの設定に合う方法（squash など）で `gh pr merge` する（`--delete-branch` は付けない。worktree の中ではデフォルトブランチに切り替えられない）
 3. まだ開いているワーカーを閉じる。`worker_done` 済みは `orca orchestration worker-release --dispatch <dispatchId>`、終わっていないものは `orca orchestration worker-stop --dispatch <dispatchId>`
 4. wrap-up スキルに従って、振り返り、記録、片付けをする
