@@ -5,7 +5,7 @@ Claude Code と Antigravity（と Codex）に共通で配る設定の正本。�
 
 ## 配布
 
-`scripts/setup-ai.sh` が `links.txt` に従ってリンクを作り、Claude Code の権限を `~/.claude/settings.json` にマージする。
+`scripts/setup-ai.sh` が `links.txt` に従ってリンクを作り、Claude Code の権限（`claude-permissions.json`）と hook（`claude-hooks.json`）を `~/.claude/settings.json` にマージする。
 
 ```bash
 ./scripts/setup-ai.sh          # 反映
@@ -15,7 +15,7 @@ Claude Code と Antigravity（と Codex）に共通で配る設定の正本。�
 - `setup.sh` / `setup.ps1` から呼ばれる。シェル起動時に MyDotFiles を自動 pull した後にも実行される
 - Windows では Git Bash で動く。リンクの新規作成には管理者権限（または開発者モード）が要る。作れないときは管理者で `setup.ps1` を実行する
 - 同じ場所にある実ファイルは `.bak-<日時>` に退避する（スキルは `skills.bak-<日時>/` へ）。リンクを作れないときも権限は反映し、終了コード 1 で終わる
-- 権限は、自分で足した設定は残す。ここから消したルールは配布先からも消える（記録は `~/.claude/.dotfiles-permissions.json`）
+- 権限と hook は、自分で足した設定（Orca の hook も）は残す。ここから消したものは配布先からも消える（記録は `~/.claude/.dotfiles-permissions.json`）。Windows では hook をマージしない
 - Claude Code は Plan Mode で始まる（`permissions.defaultMode`）。計画を承認すると実行に移る
   - `~/.claude/settings.json` で別の値にしたマシンでは、その値を残す
   - `claude -p` も Plan Mode になり、編集できない。編集させるときは `--permission-mode` を付ける
@@ -28,6 +28,25 @@ Claude Code と Antigravity（と Codex）に共通で配る設定の正本。�
 | ツールを足す | `links.txt` に配布先を足す |
 | 片方のツールだけ、特定マシンだけのルール | `~/.claude/rules/` か `~/.gemini/config/rules/` に直接置く |
 | 他人が作ったスキルを使う | `gh skill install --pin <版>`。中身を読んでから入れる |
+
+## 利用枠のガード
+
+Claude の 5 時間枠と 1 週間枠を使い切る前に、新しい作業や編集を止める。Antigravity の枠も測り、Antigravity のワーカーを起動するかの判断に使う（Antigravity 自身の動きは止めない）。本体は `usage-guard/usage-guard.sh`（配布先は `~/.claude/usage-guard/`）で、Claude Code の PreToolUse hook として動く。
+
+| 段階 | 5h | 7d | 止めるもの |
+|---|---|---|---|
+| `ok` | 60% 未満 | 70% 未満 | なし |
+| `low` | 60% 以上 | 70% 以上 | なし（orca-task で並行を減らす） |
+| `no-new-work` | 80% 以上 | 85% 以上 | worktree の作成、ワーカーとサブエージェントの起動 |
+| `stop` | 92% 以上 | 95% 以上 | 上に加えて、編集とコミット（Claude だけ。`.handoff/` への書き込みは除く） |
+
+- 値は `claude -p /usage`（モデルを呼ばない）と `agy usage --json` から取る。`/usage` の文章の形式は公開されていないので、変わると読めなくなる。そのときは `unknown` になり、止めない
+- キャッシュは `~/.cache/agent-usage/`。hook は 5 分より古いと裏で取り直し、15 分より古い値は `unknown` として扱う
+- 今の段階は `bash ~/.claude/usage-guard/usage-guard.sh status` で見る
+- 止めるのをやめるには `~/.cache/agent-usage/disabled` を作るか、`USAGE_GUARD=off` で Claude Code を起動する。判断はユーザーがする
+- 止めるのは目安。`$(...)` や `bash -c` の中、`sed -i` での編集は見ない
+- Windows は対象外（hook をマージしない）
+- Orca の中のセッションには、Orca が `~/.claude/settings.json` を同期した後に入る
 
 ## ルールを足す・削る基準
 

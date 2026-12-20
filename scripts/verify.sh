@@ -87,4 +87,11 @@ else
     exit 1
 fi
 
+if bash "${dotfiles_home}/scripts/test-usage-guard.sh"; then
+    echo "OK: usage guard tests passed"
+else
+    echo "ERROR: usage guard tests failed"
+    exit 1
+fi
+
 echo "Verification passed!"

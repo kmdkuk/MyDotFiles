@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Distribute ai/ to the AI agents: symlinks from ai/links.txt and Claude Code permissions.
+# Distribute ai/ to the AI agents: symlinks from ai/links.txt and Claude Code permissions and hooks.
 # Runs on Linux, macOS (bash 3.2) and Windows (Git Bash).
 #
 # usage: setup-ai.sh [--check] [--home DIR]
@@ -59,9 +59,10 @@ fi
 settings=$home_dir/.claude/settings.json
 state=$home_dir/.claude/.dotfiles-permissions.json
 source_permissions=$ai_dir/claude-permissions.json
+source_hooks=$ai_dir/claude-hooks.json
 
 if [ "$has_jq" = 1 ]; then
-    for f in "$source_permissions" "$settings" "$state"; do
+    for f in "$source_permissions" "$source_hooks" "$settings" "$state"; do
         [ -s "$f" ] || continue
         if ! jq empty "$f" >/dev/null 2>&1; then
             echo "setup-ai: invalid JSON, nothing changed: $f" >&2
@@ -251,9 +252,10 @@ if [ "$has_jq" = 1 ] && [ "$links_failed" = 0 ] && [ -f "$skills_json" ] &&
     fi
 fi
 
-# --- Claude Code permissions
+# --- Claude Code permissions and hooks
 # Add what is missing, drop what we added earlier and have since removed from ai/,
-# and leave the user's own entries alone. The state file records what we added.
+# and leave the user's own entries alone (Orca's hooks included). The state file records what we added.
+# Hooks are not merged on Windows: how a bash hook runs there is not checked yet.
 
 if [ "$has_jq" = 0 ]; then
     echo "setup-ai: jq not found, skipped Claude Code permissions" >&2
@@ -268,7 +270,9 @@ else
     merged=$(jq -n \
         --slurpfile cur "$(json_input "$settings")" \
         --slurpfile src "$source_permissions" \
-        --slurpfile prev "$(json_input "$state")" '
+        --slurpfile hsrc "$(json_input "$source_hooks")" \
+        --slurpfile prev "$(json_input "$state")" \
+        --argjson windows "$is_windows" '
         ($cur[0] // {}) as $cur
         | reduce ("deny", "ask") as $key ({settings: $cur, state: {permissions: {}}};
             ($cur.permissions[$key] // []) as $c
@@ -285,6 +289,25 @@ else
         | if $c != null and $c != $p then .
           elif $s == null then del(.settings.permissions.defaultMode)
           else .settings.permissions.defaultMode = $s | .state.permissions.defaultMode = $s
+          end
+        | if $windows == 1 then
+            # Keep the record so a later run on another OS still knows what we added.
+            if ($prev[0] // {}).hooks != null then .state.hooks = $prev[0].hooks else . end
+          else
+            . as $merged
+            | ((($hsrc[0] // {}).hooks // {}) | keys) + ((($prev[0] // {}).hooks // {}) | keys) | unique
+            | reduce .[] as $event ($merged;
+                (($cur.hooks // {})[$event] // []) as $c
+                | ((($hsrc[0] // {}).hooks // {})[$event] // []) as $s
+                | ((($prev[0] // {}).hooks // {})[$event] // []) as $p
+                | ($c - ($p - $s)) as $kept
+                | ($s - $kept) as $added
+                | ($kept + $added) as $new
+                | (($p - ($p - $s)) + $added | unique) as $recorded
+                | if $new == [] then del(.settings.hooks[$event]) else .settings.hooks[$event] = $new end
+                | if $recorded == [] then del(.state.hooks[$event]) else .state.hooks[$event] = $recorded end)
+            | if .settings.hooks == {} then del(.settings.hooks) else . end
+            | if .state.hooks == {} then del(.state.hooks) else . end
           end' | tr -d '\r')
 
     # A mode chosen by hand wins, like the other entries, but say so: it is easy to forget.

@@ -1,0 +1,526 @@
+#!/usr/bin/env bash
+# Keep a margin on the Claude and Antigravity usage limits.
+# Runs on Linux and macOS (bash 3.2, BSD tools).
+#
+# usage: usage-guard.sh refresh [claude|antigravity|all]
+#            read usage from the CLIs into the cache
+#        usage-guard.sh status
+#            print the stage of each unit (refreshes an old cache first)
+#        usage-guard.sh pre-tool-use
+#            Claude Code PreToolUse hook: deny new work, edits and commits near the limits
+#
+# The guard is off when USAGE_GUARD=off or when <cache dir>/disabled exists.
+# No "set -e": a hook that exits 2 blocks the tool call.
+
+script_path=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")
+cache_dir=${XDG_CACHE_HOME:-$HOME/.cache}/agent-usage
+now=${USAGE_GUARD_NOW:-$(date +%s)}
+
+# Seconds before a cache is refreshed, before it no longer counts, and before a lock is stale.
+refresh_after=300
+valid_for=900
+lock_stale_after=120
+
+# Hooks run in a shell that has not read .bashrc, so find jq the way setup-ai.sh does.
+setup_jq() {
+    if [ -z "${AQUA_GLOBAL_CONFIG:-}" ]; then
+        export AQUA_GLOBAL_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/aquaproj-aqua/aqua.yaml"
+    fi
+    if ! jq --version >/dev/null 2>&1; then
+        export PATH="$PATH:${AQUA_ROOT_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/aquaproj-aqua}/bin"
+    fi
+    jq --version >/dev/null 2>&1
+}
+
+# For the hook: no "jq --version" run. When jq still does not work, the later jq
+# calls fail and the hook lets the call through.
+setup_jq_quick() {
+    if [ -z "${AQUA_GLOBAL_CONFIG:-}" ]; then
+        export AQUA_GLOBAL_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/aquaproj-aqua/aqua.yaml"
+    fi
+    if ! command -v jq >/dev/null 2>&1; then
+        export PATH="$PATH:${AQUA_ROOT_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/aquaproj-aqua}/bin"
+    fi
+}
+
+guard_disabled() {
+    [ "${USAGE_GUARD:-}" = off ] || [ -e "$cache_dir/disabled" ]
+}
+
+claude_config_dir() {
+    local dir=${CLAUDE_CONFIG_DIR:-$HOME/.claude}
+    while [ "${dir%/}" != "$dir" ] && [ "$dir" != / ]; do
+        dir=${dir%/}
+    done
+    printf '%s' "$dir"
+}
+
+# One cache per Claude account.
+claude_key() {
+    claude_config_dir | cksum | awk '{print $1}'
+}
+
+# Per target paths: cache_file, lock_dir, attempt_file, cli.
+target_paths() {
+    case "$1" in
+        claude)
+            local key
+            key=$(claude_key)
+            cache_file=$cache_dir/claude-$key.json
+            lock_dir=$cache_dir/.refresh-claude-$key.lock
+            attempt_file=$cache_dir/.refresh-claude-$key.attempt
+            cli=claude
+            ;;
+        antigravity)
+            cache_file=$cache_dir/antigravity.json
+            lock_dir=$cache_dir/.refresh-antigravity.lock
+            attempt_file=$cache_dir/.refresh-antigravity.attempt
+            cli=agy
+            ;;
+        *) return 1 ;;
+    esac
+}
+
+# True when the timestamp in file $1 is missing, not a number, or more than $2 seconds old.
+older_than() {
+    local ts
+    ts=$(cat "$1" 2>/dev/null)
+    case "$ts" in
+        '' | *[!0-9]*) return 0 ;;
+    esac
+    [ $((now - ts)) -gt "$2" ]
+}
+
+# Print the cache as compact JSON, or null when it is missing or broken.
+read_cache() {
+    local json
+    json=$(jq -cs '.[0] | if type == "object" then . else null end' "$1" 2>/dev/null)
+    [ -n "$json" ] || json=null
+    printf '%s' "$json"
+}
+
+# True when the cache is missing, broken, or older than $refresh_after.
+cache_old() {
+    jq -e --argjson now "$now" --argjson after "$refresh_after" \
+        '(.updated_at | type) == "number" and ($now - .updated_at) <= $after' "$1" >/dev/null 2>&1 && return 1
+    return 0
+}
+
+write_file() {
+    local file=$1 content=$2 tmp
+    mkdir -p "$cache_dir" || return 1
+    tmp=$(mktemp "$cache_dir/.tmp.XXXXXX") || return 1
+    if printf '%s\n' "$content" >"$tmp" && mv -f "$tmp" "$file"; then
+        return 0
+    fi
+    rm -f "$tmp"
+    return 1
+}
+
+# --- running the CLIs
+
+# macOS has no timeout(1). The command writes to the caller's stdout (a file), so
+# nothing waits on the watcher's output.
+run_with_timeout() {
+    local secs=$1 pid watcher status
+    shift
+    "$@" &
+    pid=$!
+    (
+        sleep "$secs" &
+        spid=$!
+        trap 'kill "$spid" 2>/dev/null; exit 0' TERM
+        wait "$spid"
+        kill -TERM "$pid" 2>/dev/null
+        sleep 1
+        if kill -0 "$pid" 2>/dev/null; then
+            kill -KILL "$pid" 2>/dev/null
+        fi
+    ) </dev/null >/dev/null 2>&1 &
+    watcher=$!
+    wait "$pid"
+    status=$?
+    kill -TERM "$watcher" 2>/dev/null
+    wait "$watcher" 2>/dev/null
+    return "$status"
+}
+
+# Run a CLI without the parent session's variables, so it neither joins that session
+# nor reports events of a session Orca does not know. CLAUDE_CONFIG_DIR stays: it picks the account.
+run_cli() {
+    (
+        cd "$cache_dir" || exit 1
+        for name in $(env | awk -F= '/^(ORCA_|CLAUDECODE=|CLAUDE_CODE_|CLAUDE_PID=|CLAUDE_EFFORT=|CLAUDE_AGENT_SDK_)/ {print $1}'); do
+            unset "$name" 2>/dev/null
+        done
+        run_with_timeout "${USAGE_GUARD_TIMEOUT:-30}" "$@"
+    )
+}
+
+# --- locks
+
+held_locks=""
+release_locks() {
+    local lock
+    while IFS= read -r lock; do
+        [ -n "$lock" ] && rm -rf "$lock"
+    done <<EOF
+$held_locks
+EOF
+    held_locks=""
+}
+
+take_lock() {
+    local lock=$1
+    if ! mkdir "$lock" 2>/dev/null; then
+        older_than "$lock/ts" "$lock_stale_after" || return 1
+        rm -rf "$lock"
+        mkdir "$lock" 2>/dev/null || return 1
+    fi
+    held_locks="$held_locks$lock
+"
+    printf '%s\n' "$now" >"$lock/ts"
+}
+
+# --- refresh
+
+parse_claude='
+def window($lines; $re):
+  ([$lines[] | select(test($re)) | capture($re)] | .[0]) as $m
+  | if $m == null then null
+    else {used_percentage: ($m.pct | tonumber),
+          resets: ([$m.rest | select(test("· resets (?<r>.+)$")) | capture("· resets (?<r>.+)$").r
+                    | sub("^\\s+"; "") | sub("\\s+$"; "")] | .[0])}
+    end;
+if type != "object" or .is_error == true or (.result | type) != "string" then empty
+else
+  [.result | split("\n")[] | gsub("\r"; "") | sub("^\\s+"; "") | sub("\\s+$"; "")] as $lines
+  | {five_hour: window($lines; "^Current session: (?<pct>[0-9.]+)% used(?<rest>.*)$"),
+     seven_day: window($lines; "^Current week \\(all models\\): (?<pct>[0-9.]+)% used(?<rest>.*)$")}
+  | with_entries(select(.value != null))
+  | if . == {} then empty else {config_dir: $cfg, updated_at: $now} + . end
+end'
+
+parse_antigravity='
+def bucket($b; $id):
+  ([$b[] | select(.id == $id)] | .[0]) as $x
+  | if $x == null then null
+    else {used_percentage: ((1 - $x.remaining_fraction) * 100),
+          resets_at: (try ($x.reset_time | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601) catch null)}
+    end;
+def group($b; $five; $seven):
+  {five_hour: bucket($b; $five), seven_day: bucket($b; $seven)} | with_entries(select(.value != null));
+if type != "object" or .status != "SUCCESS" then empty
+else
+  [.command.data.groups[]?.buckets[]? | select(type == "object" and (.remaining_fraction | type) == "number")] as $b
+  | {gemini: group($b; "gemini-5h"; "gemini-weekly"), claude_gpt: group($b; "3p-5h"; "3p-weekly")}
+  | with_entries(select(.value != {}))
+  | if . == {} then empty else {updated_at: $now} + . end
+end'
+
+# Refresh one target. A failure leaves the cache as it is; its age then marks it unknown.
+refresh_target() {
+    local target=$1 out json
+    target_paths "$target" || return 0
+    command -v "$cli" >/dev/null 2>&1 || return 0
+    mkdir -p "$cache_dir" || return 0
+    take_lock "$lock_dir" || return 0
+    printf '%s\n' "$now" >"$attempt_file"
+
+    out=$(mktemp "$cache_dir/.tmp.XXXXXX") || {
+        release_locks
+        return 0
+    }
+    case "$target" in
+        claude)
+            run_cli claude -p /usage --no-session-persistence --settings '{"disableAllHooks":true}' --output-format json >"$out" 2>/dev/null
+            json=$(jq -c --arg cfg "$(claude_config_dir)" --argjson now "$now" "$parse_claude" "$out" 2>/dev/null)
+            ;;
+        antigravity)
+            run_cli agy usage --json >"$out" 2>/dev/null
+            json=$(jq -c --argjson now "$now" "$parse_antigravity" "$out" 2>/dev/null)
+            ;;
+    esac
+    rm -f "$out"
+    if [ -n "$json" ]; then
+        write_file "$cache_file" "$json"
+    fi
+    release_locks
+}
+
+cmd_refresh() {
+    local target=${1:-all}
+    case "$target" in
+        claude | antigravity | all) ;;
+        *)
+            echo "usage: usage-guard.sh refresh [claude|antigravity|all]" >&2
+            exit 2
+            ;;
+    esac
+    setup_jq || exit 0
+    trap release_locks EXIT
+    trap 'exit 1' INT TERM HUP
+    if [ "$target" = all ]; then
+        refresh_target claude
+        refresh_target antigravity
+    else
+        refresh_target "$target"
+    fi
+}
+
+# --- stages (shared by status and pre-tool-use)
+
+stage_lib='
+def level_name: ["ok", "low", "no-new-work", "stop"][.];
+def window_level($kind; $p):
+  (if $kind == "5h" then [60, 80, 92] else [70, 85, 95] end) | map(select($p >= .)) | length;
+def valid($c): ($c | type) == "object" and ($c.updated_at | type) == "number" and ($now - $c.updated_at) <= $valid_for;
+def window($c; $w; $kind):
+  if (valid($c) | not) or ($w | type) != "object" or ($w.used_percentage | type) != "number" then null
+  elif ($w.resets_at | type) == "number" and $w.resets_at <= $now then null
+  else {kind: $kind, pct: $w.used_percentage, level: window_level($kind; $w.used_percentage),
+        reset: (if ($w.resets | type) == "string" then $w.resets
+                elif ($w.resets_at | type) == "number" then ($w.resets_at | strflocaltime("%m/%d %H:%M"))
+                else null end)}
+  end;
+def field($o; $k): if ($o | type) == "object" then $o[$k] else null end;
+def unit($c; $g):
+  [window($c; field($g; "five_hour"); "5h"), window($c; field($g; "seven_day"); "7d")] as $ws
+  | {windows: $ws, level: ([$ws[] | select(. != null) | .level] | max)};
+def pct: . + 0.5 | floor;
+'
+
+# Load both caches as compact JSON (null when missing or broken) into claude_json and agy_json.
+load_caches() {
+    target_paths claude
+    claude_json=$(read_cache "$cache_file")
+    target_paths antigravity
+    agy_json=$(read_cache "$cache_file")
+}
+
+# --- status
+
+cmd_status() {
+    local target has_agy=false disabled=false
+    if ! setup_jq; then
+        echo "usage-guard: jq not found" >&2
+        return 0
+    fi
+    trap release_locks EXIT
+    trap 'exit 1' INT TERM HUP
+    for target in claude antigravity; do
+        target_paths "$target"
+        if cache_old "$cache_file"; then
+            refresh_target "$target"
+        fi
+    done
+    load_caches
+    command -v agy >/dev/null 2>&1 && has_agy=true
+    guard_disabled && disabled=true
+    jq -nr --argjson now "$now" --argjson valid_for "$valid_for" \
+        --argjson claude "$claude_json" --argjson agy "$agy_json" \
+        --argjson has_agy "$has_agy" --argjson disabled "$disabled" --arg dir "$cache_dir" \
+        "$stage_lib"'
+def show($name; $u; $c):
+  "\($name): \(if $u.level == null then "unknown" else ($u.level | level_name) end)",
+  (["5h", "7d"] | to_entries[] | . as $e | $u.windows[$e.key] as $w
+   | if $w == null then "  \($e.value): unknown"
+     else "  \($e.value): \($w.pct | pct)%"
+          + (if $w.reset != null then " · resets \($w.reset)" else "" end)
+          + " · updated \((($now - $c.updated_at) / 60) | floor)m ago"
+     end);
+{windows: [null, null], level: null} as $none
+| show("claude"; unit($claude; $claude); $claude),
+  show("antigravity-gemini"; if $has_agy then unit($agy; field($agy; "gemini")) else $none end; $agy),
+  show("antigravity-claude-gpt"; if $has_agy then unit($agy; field($agy; "claude_gpt")) else $none end; $agy),
+  (if $disabled then "guard: disabled" else empty end),
+  "cache: \($dir)"'
+}
+
+# --- pre-tool-use
+
+# Split a shell command into simple commands and words (quotes followed, not expanded),
+# and print what each simple command starts: new-claude, new-gemini, new-cgpt or commit.
+# $(...), backquotes and "bash -c" are not looked into.
+classify_awk='
+function analyze(   i, b, j, x, a, m) {
+  i = 1
+  while (i <= nw && words[i] ~ /^[A-Za-z_][A-Za-z0-9_]*=/) i++
+  if (i > nw) { nw = 0; return }
+  b = words[i]
+  sub(/.*\//, "", b)
+  if (b == "orca" || b == "orca.exe") {
+    if (i + 2 <= nw && ((words[i+1] == "worktree" && words[i+2] == "create") ||
+                        (words[i+1] == "orchestration" && words[i+2] == "worker-start"))) {
+      a = ""; m = ""
+      for (j = i + 3; j <= nw; j++) {
+        x = words[j]
+        if (x == "--agent" && j < nw) { j++; a = words[j] }
+        else if (substr(x, 1, 8) == "--agent=") a = substr(x, 9)
+        else if (x == "--model" && j < nw) { j++; m = words[j] }
+        else if (substr(x, 1, 8) == "--model=") m = substr(x, 9)
+      }
+      a = tolower(a); m = tolower(m)
+      if (a == "" || a == "claude") print "new-claude"
+      else if (a == "antigravity") {
+        if (m == "" || m ~ /^gemini/) print "new-gemini"
+        else print "new-cgpt"
+      }
+    }
+  } else if (b == "git") {
+    for (j = i + 1; j <= nw; j++) {
+      x = words[j]
+      if (x == "-C" || x == "-c" || x == "--git-dir" || x == "--work-tree" || x == "--namespace") { j++; continue }
+      if (substr(x, 1, 1) == "-") continue
+      if (x == "commit") print "commit"
+      break
+    }
+  }
+  nw = 0
+}
+function flush() { if (inw) { nw++; words[nw] = w; w = ""; inw = 0 } }
+function split_here() { flush(); analyze() }
+BEGIN { q = ""; w = ""; inw = 0; nw = 0 }
+{
+  s = $0; n = length(s); i = 1; cont = 0
+  while (i <= n) {
+    c = substr(s, i, 1)
+    if (q == "\047") {
+      if (c == "\047") q = ""; else w = w c
+      i++; continue
+    }
+    if (q == "\"") {
+      if (c == "\\" && i < n && (substr(s, i + 1, 1) == "\"" || substr(s, i + 1, 1) == "\\")) { w = w substr(s, i + 1, 1); i += 2; continue }
+      if (c == "\"") q = ""; else w = w c
+      i++; continue
+    }
+    if (c == "\047" || c == "\"") { q = c; inw = 1; i++; continue }
+    if (c == "\\") {
+      if (i < n) { w = w substr(s, i + 1, 1); inw = 1; i += 2 } else { cont = 1; i++ }
+      continue
+    }
+    if (c == " " || c == "\t") { flush(); i++; continue }
+    # "&" in a redirection such as 2>&1 or &> does not end a command.
+    if (c == "&" && ((i > 1 && (substr(s, i - 1, 1) == ">" || substr(s, i - 1, 1) == "<")) || substr(s, i + 1, 1) == ">")) {
+      w = w c; inw = 1; i++; continue
+    }
+    if (c == ";" || c == "|" || c == "&" || c == "(" || c == ")") { split_here(); i++; continue }
+    w = w c; inw = 1; i++
+  }
+  # A newline inside quotes becomes a space; outside, it ends the command.
+  if (q != "") w = w " "
+  else if (!cont) split_here()
+}
+END { split_here() }
+'
+
+decide_jq='
+def wins($u; $min): [$u.windows[] | select(. != null and .level >= $min)];
+def wtext($ws): $ws | map("\(.kind) \(.pct | pct)%") | join("・");
+def rtext($ws): [$ws[] | select(.reset != null) | "\(.kind): \(.reset)"]
+  | if length == 0 then "不明" else join("、") end;
+def off: "止めるのをやめるかはユーザーが決める（\($dir)/disabled を作る）。";
+def claude_reason($u):
+  if $u.level >= 3 then
+    wins($u; 3) as $ws
+    | "Claude の利用枠がほぼ尽きた（\(wtext($ws))）。編集・コミット・新しい作業は止める。handoff スキルで引き継ぎメモ（.handoff/）を書き、push 済みかどうかとリセット（\(rtext($ws))）をユーザーに伝えて区切る。再開はリセットの後。" + off
+  else
+    wins($u; 2) as $ws
+    | "Claude の利用枠の残りが少ない（\(wtext($ws))）。新しい作業（worktree、Claude のワーカー、サブエージェント）は始めない。今の作業を区切りまで進め、枠のリセット（\(rtext($ws))）をユーザーに伝える。" + off
+  end;
+def agy_reason($name; $u):
+  wins($u; 2) as $ws
+  | "\($name) の利用枠の残りが少ない（\(wtext($ws))）。Antigravity のワーカーは起動しない。リセット（\(rtext($ws))）を待つか、ほかの手段にするかをユーザーに聞く。" + off;
+unit($claude; $claude) as $cu
+| unit($agy; field($agy; "gemini")) as $gu
+| unit($agy; field($agy; "claude_gpt")) as $pu
+| ([$actions[] as $a
+    | if ($a == "new-claude" and $cu.level >= 2) or (($a == "edit" or $a == "commit") and $cu.level >= 3)
+      then claude_reason($cu) else empty end]
+   + [$actions[] as $a
+    | if $a == "new-gemini" and $gu.level >= 2 then agy_reason("Antigravity（Gemini）"; $gu)
+      elif $a == "new-cgpt" and $pu.level >= 2 then agy_reason("Antigravity（Claude/GPT）"; $pu)
+      else empty end])
+| if length == 0 then empty
+  else {hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: .[0]}}
+  end'
+
+# Start a background refresh when no attempt was made lately, no other refresh holds
+# the lock, and the CLI is there. Shell only, as this runs on every tool call: every
+# refresh writes the attempt file and the cache changes only then, so a recent attempt
+# means the cache is as new as it can be.
+maybe_refresh_in_background() {
+    target_paths "$1" || return 0
+    older_than "$attempt_file" "$refresh_after" || return 0
+    if [ -d "$lock_dir" ]; then
+        older_than "$lock_dir/ts" "$lock_stale_after" || return 0
+    fi
+    command -v "$cli" >/dev/null 2>&1 || return 0
+    mkdir -p "$cache_dir" || return 0
+    # The redirection is on the outer subshell: "a && b &" forks a shell for the whole list,
+    # and that shell must not hold the hook's stdout either.
+    (cd "$cache_dir" && nohup bash "$script_path" refresh "$1" &) </dev/null >/dev/null 2>&1
+}
+
+pre_tool_use() {
+    local input fields tool="" path="" command="" actions=""
+    input=$(cat)
+    guard_disabled && return 0
+    setup_jq_quick
+
+    maybe_refresh_in_background claude
+    maybe_refresh_in_background antigravity
+
+    # One jq call for all fields: each call costs tens of milliseconds through an aqua proxy.
+    fields=$(printf '%s' "$input" | jq -r '@sh "tool=\(.tool_name // "") path=\(.tool_input.file_path // .tool_input.notebook_path // "") command=\(.tool_input.command // "")"') || return 0
+    eval "$fields" || return 0
+    case "$tool" in
+        Agent) actions=new-claude ;;
+        Edit | Write | MultiEdit | NotebookEdit)
+            # Handoff notes are what we ask for when stopping.
+            if printf '%s' "$path" | grep -Eq '(^|/)\.handoff/'; then
+                return 0
+            fi
+            actions=edit
+            ;;
+        Bash)
+            actions=$(printf '%s\n' "$command" | LC_ALL=C awk "$classify_awk")
+            ;;
+        *) return 0 ;;
+    esac
+    [ -n "$actions" ] || return 0
+
+    # One jq call for the decision: the caches go in as text and are parsed inside.
+    local claude_text agy_text
+    target_paths claude
+    claude_text=$(cat "$cache_file" 2>/dev/null)
+    target_paths antigravity
+    agy_text=$(cat "$cache_file" 2>/dev/null)
+    jq -nc --argjson now "$now" --argjson valid_for "$valid_for" --arg dir "$cache_dir" \
+        --arg claude_text "$claude_text" --arg agy_text "$agy_text" --arg actions_text "$actions" '
+        def cache: (try fromjson catch null) | if type == "object" then . else null end;
+        ($claude_text | cache) as $claude
+        | ($agy_text | cache) as $agy
+        | ($actions_text | split("\n") | map(select(. != ""))) as $actions
+        | '"$stage_lib$decide_jq"
+}
+
+case "${1:-}" in
+    refresh)
+        shift
+        cmd_refresh "$@"
+        exit 0
+        ;;
+    status)
+        cmd_status
+        exit 0
+        ;;
+    pre-tool-use)
+        pre_tool_use 2>/dev/null
+        exit 0
+        ;;
+    *)
+        echo "usage: usage-guard.sh refresh [claude|antigravity|all] | status | pre-tool-use" >&2
+        exit 2
+        ;;
+esac
