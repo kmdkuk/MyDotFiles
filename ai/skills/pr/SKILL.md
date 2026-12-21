@@ -7,6 +7,7 @@ description: ブランチの差分とコミット履歴を確認して Pull Requ
 
 1. `git fetch` してから、`git log origin/<デフォルトブランチ>..HEAD` と `git diff origin/<デフォルトブランチ>...HEAD` を読む。最新のコミットだけでなく全部を反映する
 2. リポジトリに PR テンプレートがあればそれに従う
+3. 「ラベル」に従って、付けるラベルを決める
 
 ## 形式
 
@@ -19,3 +20,10 @@ description: ブランチの差分とコミット履歴を確認して Pull Requ
 - 見出しも本文も、AGENTS.md の指定する言語で書く
 - 設計の意図や注意点は、差分から読み取れないものだけ足す
 - `gh pr create` には `--body-file` で本文を渡す
+
+## ラベル
+
+PR を作る前に、送り先のリポジトリでの権限を `gh repo view <owner>/<repo> --json viewerPermission` で確かめる（fork から送るときは fork ではなく送り先を見る）。
+
+- `ADMIN` / `MAINTAIN` / `WRITE` / `TRIAGE`: `gh label list --repo <owner>/<repo> --limit 200` にある既存のラベルから内容に合うものを選び、`gh pr create --label` で付ける。新しいラベルは作らない。合うものがなければ付けない
+- それ以外（外部のリポジトリ）: 付けない。CONTRIBUTING.md や PR テンプレートがラベルを指定していれば、本文で案を出すだけにする。triage 以上の権限がないと付けられず、付けてよいかも分からないため
