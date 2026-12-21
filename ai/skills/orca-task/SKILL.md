@@ -185,6 +185,8 @@ orca orchestration worker-start --environment local --worktree current --agent a
 - 範囲外で見つかった問題と、Issue にするかの確認
 - 片付けの確認は、マージの後に振り返りを書いてから別に聞くこと
 
+マージしてよいかは、選択式の質問ツール（AskUserQuestion など）があれば使って聞く。選択肢の画面が開いている間は上の報告が見えないことがあるので、PR の番号とタイトル、検証の結果、決めてほしいことを質問文にも入れる。
+
 許可が出たら:
 
 1. PR が衝突しているとき（`gh pr view --json mergeable` が `CONFLICTING`）、またはリポジトリの設定がマージ前にブランチを最新にすることを求めるときだけ、`git fetch` して `git rebase origin/<デフォルトブランチ>` し、検証を通し直してから `git push --force-with-lease` する（自分の PR のブランチに限る。`--force` は使わない）。衝突の解き方に判断が要るときはユーザーに聞く
