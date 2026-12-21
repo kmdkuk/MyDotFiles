@@ -54,6 +54,8 @@ description: 作業の終わりに、振り返りを残し、Obsidian に記録�
    - これから消すもの: リモートのブランチ、ローカルのブランチ、worktree（パス）
    - Orca の worktree なら、片付けるとこの会話は続けられないこと
    - 「skill-review の見直しどき」なら、そのこと
+
+   聞くときは、選択式の質問ツール（AskUserQuestion など）があれば使う。選択肢の画面が開いている間は上の報告が見えないことがあるので、消す worktree のパスとブランチ、未コミット・未 push の変更の有無を質問文にも入れる
 4. リモートのブランチが残っていれば（`git ls-remote --heads origin <ブランチ>` に出る）、マージしたときは `git push origin --delete <ブランチ>` で消す。Orca の worktree は消すとやり直せないので、必ず 5 より前に行う
 5. worktree の種類に合わせて、ローカルのブランチと worktree を消す。上から順に、当てはまる最初のものを使う
 
