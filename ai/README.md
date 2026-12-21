@@ -5,7 +5,7 @@ Claude Code と Antigravity（と Codex）に共通で配る設定の正本。�
 
 ## 配布
 
-`scripts/setup-ai.sh` が `links.txt` に従ってリンクを作り、Claude Code の権限（`claude-permissions.json`）と hook（`claude-hooks.json`）を `~/.claude/settings.json` にマージする。
+`scripts/setup-ai.sh` が `links.txt` に従ってリンクを作り、Claude Code の権限（`claude-permissions.json`）、環境変数（`claude-env.json`）、hook（`claude-hooks.json`）を `~/.claude/settings.json` にマージする。
 
 ```bash
 ./scripts/setup-ai.sh          # 反映
@@ -14,8 +14,10 @@ Claude Code と Antigravity（と Codex）に共通で配る設定の正本。�
 
 - `setup.sh` / `setup.ps1` から呼ばれる。シェル起動時に MyDotFiles を自動 pull した後にも実行される
 - Windows では Git Bash で動く。リンクの新規作成には管理者権限（または開発者モード）が要る。作れないときは管理者で `setup.ps1` を実行する
-- 同じ場所にある実ファイルは `.bak-<日時>` に退避する（スキルは `skills.bak-<日時>/` へ）。リンクを作れないときも権限は反映し、終了コード 1 で終わる
-- 権限と hook は、自分で足した設定（Orca の hook も）は残す。ここから消したものは配布先からも消える（記録は `~/.claude/.dotfiles-permissions.json`）。Windows では hook をマージしない
+- 同じ場所にある実ファイルは `.bak-<日時>` に退避する（スキルは `skills.bak-<日時>/` へ）。リンクを作れないときも権限と環境変数は反映し、終了コード 1 で終わる
+- 権限・環境変数・hook は、自分で足した設定（Orca の hook も）は残す。ここから消したものは配布先からも消える（記録は `~/.claude/.dotfiles-permissions.json`）。Windows では hook をマージしない
+- 環境変数は、配布先で別の値にしたものはその値を残す（`setup-ai: kept your env...` と表示する）
+- Claude Code の組み込みの自動更新は `DISABLE_AUTOUPDATER=1` で止めている。Claude Code は aqua（WSL など）と scoop（Windows）で入れ、版は Renovate で上げるため。止めないと、`~/.claude.json` の `installMethod` が `native` のまま残った環境で、ネイティブ版が `~/.local/bin` と `~/.local/share/claude/versions` に入り直し、PATH 上で aqua 版・scoop 版を隠すことがある
 - Claude Code は Plan Mode で始まる（`permissions.defaultMode`）。計画を承認すると実行に移る
   - `~/.claude/settings.json` で別の値にしたマシンでは、その値を残す
   - `claude -p` も Plan Mode になり、編集できない。編集させるときは `--permission-mode` を付ける
