@@ -1,0 +1,74 @@
+# タスク担当者: ワーカーの起動と扱い
+
+SKILL.md の「タスク担当者」の各段階で、ワーカーを起動・操作するときに読む。コマンドの細部は `orca skills get orchestration` の手引きに従う。
+
+## 共通
+
+- ワーカーへの依頼文は英語でファイルツールで書き、`.orca-task/`（コミットされない）に置いて `--spec-file` / `--body-file` で渡す（ヒアドキュメントは使わない）。報告は日本語で返させる
+- `worker-start` で起動したワーカーは、受領の `dispatchId` を役割と一緒に控える（再依頼、`reply`、片付けで使う）
+- レビューの依頼文は cross-review スキルの「依頼する」と同じ中身にする
+
+## 計画のレビュー
+
+対象は `.orca-task/plan.md`。Gemini で計画役を受け持つ Neon に、既定の effort（Antigravity では Medium）でさせる。
+
+```bash
+orca orchestration worker-start --environment local --worktree current --agent antigravity --model gemini-4-neon --keep-open --task-title 'Review plan: <タスク>' --spec-file <依頼文> --json
+```
+
+## 実装者
+
+モデルと effort は、判断の重さではなくコードの書きにくさで選ぶ（判断は計画で済ませる）。Claude のモデルは版つきの ID ではなくエイリアス（`opus` `sonnet`）で指定する。インストール済みの Claude Code が知る最新版に解決される。
+
+| 実装者 | 当てはまる変更 |
+|---|---|
+| `sonnet`・`low` | 文言、文書、設定だけ |
+| `sonnet`・既定 | 計画どおりにコードを書く、ふつうの変更 |
+| `opus`・既定 | 計画が決まっていても書くのが難しい（アルゴリズム、並行処理、型の込み入った作り替え）。長い履歴を持つ自分より、新しい文脈に書かせるほうが安い |
+
+```bash
+orca orchestration worker-start --environment local --worktree current --agent claude --model <モデル> [--effort low] --keep-open --task-title 'Implement: <タスク>' --spec-file <依頼文> --json
+```
+
+依頼文に入れること:
+
+- `.orca-task/plan.md` に従ってコードと文書を変える。コミット、push、PR の作成はしない
+- 計画にない判断が要るとき、計画どおりでは検証が通らないときは、自分で決めずに `ask` で聞いて待つ
+- ほかのエージェントを起動しない
+- プロジェクトの検証コマンドを通す。一度だけ落ちるテストは再実行して、不安定さか本当の失敗かを報告する
+- タスクと関係のない問題は直さず、報告に書く
+- 報告: 変えたファイル、検証の結果、計画から外れたこと、範囲外で気づいたこと
+
+実装者の `ask`（`question`）には、計画を書いた自分が答える: `orca orchestration reply --id <message_id> --body-file <答え>`。ユーザーに聞く必要があれば、先に `orca orchestration send --to dispatch:<dispatchId> --thread-id <message_id> --subject 'Asking the user' --body '<聞いていること>'` で待ってもらう。答えに合わせて `.orca-task/plan.md` も直す。
+
+## PR のレビュー
+
+範囲は `git diff origin/<デフォルトブランチ>...HEAD`。モデルと effort は、品質の基準を満たす最も低い段階を選ぶ（Gemini API の公式の指針）。
+
+| レビュー担当 | 当てはまる差分 |
+|---|---|
+| `gemini-helium`・`low` | 文書だけ、差分が数行、または自分が `low` で動いた |
+| `gemini-4-neon`・既定（Medium） | それ以外のコードの差分 |
+
+見落としや判断の誤りがあれば「外れたときの上げ方」に従う（`xhigh` は `high` でも外れたときだけ）。
+
+```bash
+orca orchestration worker-start --environment local --worktree current --agent antigravity --model <モデル> [--effort low] --keep-open --task-title 'Review PR: <タスク>' --spec-file <依頼文> --json
+```
+
+## ワーカーを閉じる
+
+- レビュー担当は、結果を受け取って再レビューが要らないと決めたら `orca orchestration worker-release --dispatch <dispatchId>` で閉じてよい。実装者はレビューの指摘を戻すために、マージまで開いておく
+- マージ後やタスクをやめるとき: `worker_done` 済みは `orca orchestration worker-release --dispatch <dispatchId>`、終わっていないものは `orca orchestration worker-stop --dispatch <dispatchId>`
+
+## 外れたときの上げ方
+
+担当者・実装者・レビュー担当に共通。effort とモデルは、結果が外れたときだけ上げる。
+
+1. まず文脈を疑う。依頼文や計画が曖昧でないか、CLAUDE.md・スキル・範囲の指定が足りているかを直して、同じ設定でやり直す
+2. 試し足りない（ファイルを読み飛ばした、検証しなかった、見直しが甘い）なら、モデルはそのままで effort を 1 段上げる
+3. 知らない（文脈を渡しても間違える、判断を誤る）なら、モデルを上げる。Claude は Sonnet → Opus、Gemini は Helium → Neon。Fable と Carbon は使わない。Opus や Neon でも外れるなら、文脈を見直すかタスクを分ける
+
+- 担当者自身を上げるのは、ユーザーが担当者に頼んだとき
+- 担当者がワーカーを上げて起動し直すときは、先にユーザーに確認する。何が外れたか、試し足りないのか知らないのか、何をどう上げるかを添える
+- `max` は使わず、`xhigh` でも足りないタスクは分ける
