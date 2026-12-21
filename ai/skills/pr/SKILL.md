@@ -26,4 +26,4 @@ description: ブランチの差分とコミット履歴を確認して Pull Requ
 PR を作る前に、送り先のリポジトリでの権限を `gh repo view <owner>/<repo> --json viewerPermission` で確かめる（fork から送るときは fork ではなく送り先を見る）。
 
 - `ADMIN` / `MAINTAIN` / `WRITE` / `TRIAGE`: `gh label list --repo <owner>/<repo> --limit 200` にある既存のラベルから内容に合うものを選び、`gh pr create --label` で付ける。新しいラベルは作らない。合うものがなければ付けない
-- それ以外（外部のリポジトリ）: 付けない。CONTRIBUTING.md や PR テンプレートがラベルを指定していれば、本文で案を出すだけにする。triage 以上の権限がないと付けられず、付けてよいかも分からないため
+- それ以外（`READ` や権限なし。主に外部のリポジトリ）: 付けない。CONTRIBUTING.md や PR テンプレートがラベルを指定していれば、本文で案を出すだけにする。triage 以上の権限がないと付けられず、付けてよいかも分からないため
