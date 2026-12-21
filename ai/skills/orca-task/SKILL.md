@@ -40,7 +40,7 @@ description: タスク（Issue など）を Orca の worktree に渡し、そこ
 4. worktree とタスク担当者のセッションを Orca に作らせる。担当者は `--surface chat` でチャットとして起動する（Orca の設定が CLI だと端末になり、読みにくく、`orca agent send` も届かない）。Orca の画面でその worktree を開けば、担当者と、担当者が起動したセッションが見える
 
 ```bash
-orca worktree create --repo id:<repoId> --name <短い名前> --base-branch origin/<デフォルトブランチ> --issue <番号> --no-parent --agent claude --surface chat --model claude-opus-5-5 [--effort low] --prompt '<依頼>' --json
+orca worktree create --repo id:<repoId> --name <短い名前> --base-branch origin/<デフォルトブランチ> --issue <番号> --no-parent --agent claude --surface chat --model opus [--effort low] --prompt '<依頼>' --json
 ```
 
 作成の結果は `--json` の出力全体（`ok` と `result.worktree.path`）で確かめる。失敗に見えても再実行しない（同じ名前の worktree と担当者が二重にでき、名前に `-2` が付く）。まず `orca worktree list --json` か `orca worktree ps` で、できているかを確かめる。
@@ -121,13 +121,13 @@ orca orchestration worker-start --environment local --worktree current --agent a
 - 文書だけの変更（自分の effort に関係なく）。文書は書きにくさで実装者を分ける意味がない
 - 調べながら直す不具合で、試した結果を見て次の手を決める必要がある（判断と編集を切り離せない）
 
-それ以外は実装者を起動する。モデルと effort は、判断の重さではなくコードの書きにくさで選ぶ（判断は計画で済ませる）。
+それ以外は実装者を起動する。モデルと effort は、判断の重さではなくコードの書きにくさで選ぶ（判断は計画で済ませる）。Claude のモデルは版つきの ID ではなくエイリアス（`opus` `sonnet`）で指定する。インストール済みの Claude Code が知る最新版に解決される。
 
 | 実装者 | 当てはまる変更 |
 |---|---|
-| `claude-sonnet-5-5`・`low` | 文言、文書、設定だけ |
-| `claude-sonnet-5-5`・既定 | 計画どおりにコードを書く、ふつうの変更 |
-| `claude-opus-5-5`・既定 | 計画が決まっていても書くのが難しい（アルゴリズム、並行処理、型の込み入った作り替え）。長い履歴を持つ自分より、新しい文脈に書かせるほうが安い |
+| `sonnet`・`low` | 文言、文書、設定だけ |
+| `sonnet`・既定 | 計画どおりにコードを書く、ふつうの変更 |
+| `opus`・既定 | 計画が決まっていても書くのが難しい（アルゴリズム、並行処理、型の込み入った作り替え）。長い履歴を持つ自分より、新しい文脈に書かせるほうが安い |
 
 ```bash
 orca orchestration worker-start --environment local --worktree current --agent claude --model <モデル> [--effort low] --keep-open --task-title 'Implement: <タスク>' --spec-file <依頼文> --json
