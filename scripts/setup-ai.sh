@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Distribute ai/ to the AI agents: symlinks from ai/links.txt and Claude Code permissions and hooks.
+# Distribute ai/ to the AI agents: symlinks from ai/links.txt and Claude Code permissions, env and hooks.
 # Runs on Linux, macOS (bash 3.2) and Windows (Git Bash).
 #
 # usage: setup-ai.sh [--check] [--home DIR]
@@ -60,9 +60,10 @@ settings=$home_dir/.claude/settings.json
 state=$home_dir/.claude/.dotfiles-permissions.json
 source_permissions=$ai_dir/claude-permissions.json
 source_hooks=$ai_dir/claude-hooks.json
+source_env=$ai_dir/claude-env.json
 
 if [ "$has_jq" = 1 ]; then
-    for f in "$source_permissions" "$source_hooks" "$settings" "$state"; do
+    for f in "$source_permissions" "$source_hooks" "$source_env" "$settings" "$state"; do
         [ -s "$f" ] || continue
         if ! jq empty "$f" >/dev/null 2>&1; then
             echo "setup-ai: invalid JSON, nothing changed: $f" >&2
@@ -252,9 +253,10 @@ if [ "$has_jq" = 1 ] && [ "$links_failed" = 0 ] && [ -f "$skills_json" ] &&
     fi
 fi
 
-# --- Claude Code permissions and hooks
+# --- Claude Code permissions, env and hooks
 # Add what is missing, drop what we added earlier and have since removed from ai/,
 # and leave the user's own entries alone (Orca's hooks included). The state file records what we added.
+# An env value or defaultMode the user set to something else is kept.
 # Hooks are not merged on Windows: how a bash hook runs there is not checked yet.
 
 if [ "$has_jq" = 0 ]; then
@@ -271,6 +273,7 @@ else
         --slurpfile cur "$(json_input "$settings")" \
         --slurpfile src "$source_permissions" \
         --slurpfile hsrc "$(json_input "$source_hooks")" \
+        --slurpfile esrc "$(json_input "$source_env")" \
         --slurpfile prev "$(json_input "$state")" \
         --argjson windows "$is_windows" '
         ($cur[0] // {}) as $cur
@@ -290,6 +293,16 @@ else
           elif $s == null then del(.settings.permissions.defaultMode)
           else .settings.permissions.defaultMode = $s | .state.permissions.defaultMode = $s
           end
+        | (((($esrc[0] // {}).env // {}) | keys) + ((($prev[0] // {}).env // {}) | keys) | unique) as $names
+        | reduce $names[] as $name (.;
+            (($esrc[0] // {}).env // {})[$name] as $s
+            | ((($prev[0] // {}).env // {})[$name]) as $p
+            | (($cur.env // {})[$name]) as $c
+            | if $c != null and $c != $p then .
+              elif $s == null then del(.settings.env[$name])
+              else .settings.env[$name] = $s | .state.env[$name] = $s
+              end)
+        | if .settings.env == {} then del(.settings.env) else . end
         | if $windows == 1 then
             # Keep the record so a later run on another OS still knows what we added.
             if ($prev[0] // {}).hooks != null then .state.hooks = $prev[0].hooks else . end
@@ -317,6 +330,15 @@ else
         | if $s != null and $c != $s then "\($c) (ai/ has \($s))" else empty end' | tr -d '\r')
     if [ -n "$kept_mode" ]; then
         echo "setup-ai: kept your permissions.defaultMode: $kept_mode"
+    fi
+    kept_env=$(printf '%s' "$merged" | jq -r --slurpfile src "$(json_input "$source_env")" '
+        (.settings.env // {}) as $c
+        | ($src[0] // {}).env // {}
+        | to_entries[]
+        | select($c[.key] != null and $c[.key] != .value)
+        | "setup-ai: kept your env.\(.key): \($c[.key]) (ai/ has \(.value))"' | tr -d '\r')
+    if [ -n "$kept_env" ]; then
+        printf '%s\n' "$kept_env"
     fi
 
     write_json() {

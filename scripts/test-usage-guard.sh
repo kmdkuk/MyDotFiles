@@ -622,6 +622,71 @@ setup_ai "$T/repo"
 check "30 removed hook goes, Orca hook stays" eq "$(settings_hooks)" "[$orca_hook]"
 check "30 state has no hooks" eq "$(jq -c 'has("hooks")' "$H/.claude/.dotfiles-permissions.json")" false
 
+# 33-38: env
+settings_env() { jq -c '.env' "$H/.claude/settings.json"; }
+state_env() { jq -c '.env' "$H/.claude/.dotfiles-permissions.json"; }
+set_env() {
+    jq "$1" "$H/.claude/settings.json" >"$T/s.json"
+    mv "$T/s.json" "$H/.claude/settings.json"
+}
+
+# 33
+new_env
+H=$T/target
+mkdir -p "$H/.claude"
+echo '{"env":{"FOO":"bar"}}' >"$H/.claude/settings.json"
+setup_ai "$repo_root"
+check "33 env added, user env kept" eq "$(settings_env)" '{"FOO":"bar","DISABLE_AUTOUPDATER":"1"}'
+check "33 state records only ours" eq "$(state_env)" '{"DISABLE_AUTOUPDATER":"1"}'
+check "33 --check passes" setup_ai "$repo_root" --check
+
+# 34
+set_env 'del(.env.DISABLE_AUTOUPDATER)'
+# shellcheck disable=SC2016 # expanded later by eval
+check "34 removed env is drift" eval '! setup_ai "$repo_root" --check'
+
+# 35
+set_env '.env.DISABLE_AUTOUPDATER = "0"'
+out=$("$BASH" "$repo_root/scripts/setup-ai.sh" --home "$H" 2>&1)
+check "35 user value kept" eq "$(settings_env)" '{"FOO":"bar","DISABLE_AUTOUPDATER":"0"}'
+check "35 user value not recorded" eq "$(state_env)" null
+check "35 kept message" has "$out" 'setup-ai: kept your env.DISABLE_AUTOUPDATER: 0 (ai/ has 1)'
+check "35 --check passes" setup_ai "$repo_root" --check
+
+# 36, 37: change the source in a copy of the repository
+new_env
+H=$T/target
+mkdir -p "$H/.claude" "$T/repo"
+cp -R "$repo_root/ai" "$repo_root/scripts" "$T/repo/"
+echo '{"env":{"FOO":"bar"}}' >"$H/.claude/settings.json"
+setup_ai "$T/repo"
+echo '{"env":{"DISABLE_AUTOUPDATER":"2"}}' >"$T/repo/ai/claude-env.json"
+setup_ai "$T/repo"
+check "36 changed env value follows" eq "$(settings_env)" '{"FOO":"bar","DISABLE_AUTOUPDATER":"2"}'
+check "36 state follows" eq "$(state_env)" '{"DISABLE_AUTOUPDATER":"2"}'
+echo '{}' >"$T/repo/ai/claude-env.json"
+setup_ai "$T/repo"
+check "37 removed env goes, user env stays" eq "$(settings_env)" '{"FOO":"bar"}'
+check "37 state has no env" eq "$(jq -c 'has("env")' "$H/.claude/.dotfiles-permissions.json")" false
+
+# 38: no user env, and a value the user had set before we did is not ours to remove
+new_env
+H=$T/target
+mkdir -p "$H/.claude" "$T/repo"
+cp -R "$repo_root/ai" "$repo_root/scripts" "$T/repo/"
+echo '{}' >"$H/.claude/settings.json"
+setup_ai "$T/repo"
+echo '{}' >"$T/repo/ai/claude-env.json"
+setup_ai "$T/repo"
+check "38 empty env removed" eq "$(jq -c 'has("env")' "$H/.claude/settings.json")" false
+echo '{"env":{"DISABLE_AUTOUPDATER":"1"}}' >"$H/.claude/settings.json"
+cp "$repo_root/ai/claude-env.json" "$T/repo/ai/claude-env.json"
+setup_ai "$T/repo"
+check "38 same value set by hand is not recorded" eq "$(state_env)" null
+echo '{}' >"$T/repo/ai/claude-env.json"
+setup_ai "$T/repo"
+check "38 hand-set value stays" eq "$(settings_env)" '{"DISABLE_AUTOUPDATER":"1"}'
+
 # ============ summary
 
 if [ -n "$failures" ]; then
