@@ -66,7 +66,7 @@ function Test-DotfilesUpdate {
   $cacheDir = if ($env:XDG_CACHE_HOME) { $env:XDG_CACHE_HOME } else { Join-Path $HOME ".cache" }
   $lastFetchFile = Join-Path $cacheDir "dotfiles_last_fetch"
   $currentTime = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
-  $fetchInterval = if ($env:DOTFILES_FETCH_INTERVAL) { [int64]$env:DOTFILES_FETCH_INTERVAL } else { 3600 } # Default 1 hour
+  $fetchInterval = if ($env:DOTFILES_FETCH_INTERVAL) { [int64]$env:DOTFILES_FETCH_INTERVAL } else { 300 } # Default 5 minutes
   $lastFetch = 0L
   if (Test-Path $lastFetchFile) {
     [void][int64]::TryParse((Get-Content $lastFetchFile -Raw).Trim(), [ref]$lastFetch)

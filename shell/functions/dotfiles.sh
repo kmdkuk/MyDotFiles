@@ -18,7 +18,7 @@ function check_dirty_and_update() {
     local last_fetch_file="$cache_dir/dotfiles_last_fetch"
     local current_time
     current_time=$(date +%s)
-    local fetch_interval=${DOTFILES_FETCH_INTERVAL:-3600} # Default 1 hour
+    local fetch_interval=${DOTFILES_FETCH_INTERVAL:-300} # Default 5 minutes
     local last_fetch=0
     if [ -f "$last_fetch_file" ]; then
         last_fetch=$(cat "$last_fetch_file")
