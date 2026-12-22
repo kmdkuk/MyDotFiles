@@ -15,7 +15,7 @@ description: 作業の終わりに、振り返りを残し、Obsidian に記録�
 
 ## 記録だけ（作業ブランチも worktree もないセッション）
 
-デフォルトブランチなどで相談・調査・振り分けをしたセッションでは、1 と 2 だけを確認なしで行う。3 は行わず、ブランチや worktree に触らない。
+デフォルトブランチなどで相談・調査・振り分けをしたセッションでは、1 と 2 だけを確認なしで行う。3 は行わず、ブランチや worktree に触らない。ただし、このセッションで worktree を作って自分で直したなら、その worktree は 3 で片付ける。
 
 - 行うとき: 依頼された作業が終わった区切り（振り分けが済んだ、調査や相談の結論が出たなど）。ユーザーの返事を待っている途中や、単発の質問に答えただけのときは行わない
 - 行わない人: ワーカー（実装者、レビュー担当）、サブエージェント、orca-task のタスク担当者。タスク担当者は、マージした後かタスクをやめるときに 1〜3 を行う
@@ -80,6 +80,7 @@ description: 作業の終わりに、振り返りを残し、Obsidian に記録�
 | Orca の worktree | `orca worktree current --json` が成功し、`result.worktree.isMainWorktree` が `false` | 下の「Orca の worktree」 |
 | 手で作った worktree | `git rev-parse --git-dir` と `--git-common-dir` が違う（ほかのセッションの EnterWorktree で作ったものも含む） | 下の「手で作った worktree」 |
 | worktree ではない作業ブランチ | 上のどれでもなく、今のブランチがデフォルトブランチではない | デフォルトブランチに切り替えて `git pull --rebase` し、`git branch -D <ブランチ>` |
+| 外にある Orca の worktree | 今はメインの clone にいて、このセッションで作った Orca の worktree が別の場所にある | 下の「外から Orca の worktree を消す」 |
 | デフォルトブランチ | 上のどれでもない | 何も消さない（上の「記録だけ」） |
 
 ### Claude Code の worktree
@@ -94,6 +95,15 @@ ExitWorktree を `action: "remove"` で呼ぶ。worktree とブランチの両�
 1. `orca worktree current --json` で `result.worktree.id`（`<repoId>::<path>`）を控える
 2. `git checkout --detach` してから `git branch -D <ブランチ>` でローカルのブランチを消す（`orca worktree rm --delete-branch` は、マージを Orca が確かめられたブランチしか消さず、squash マージのブランチは残ることがある）
 3. `orca worktree rm --worktree id:<repoId>::<path> --json` で worktree を消す。`current` は指定できない。Orca は中のセッションを自分も含めて止めてから消すので、これを最後のコマンドにする。`--force` は使わない
+
+### 外から Orca の worktree を消す
+
+自分はその中にいないので、消してもこのセッションは止まらない。
+
+1. `orca worktree list --json` で、消す worktree の `id`（`<repoId>::<path>`）とブランチを確かめる
+2. 上の「2. 消してよいかを確かめる」は、`git -C <worktree のパス>` を付けて行う
+3. `git -C <worktree のパス> checkout --detach` してから、メインの clone で `git branch -D <ブランチ>` を実行する
+4. `orca worktree rm --worktree id:<repoId>::<path> --json` で worktree を消す。`--force` は使わない
 
 ### 手で作った worktree
 
