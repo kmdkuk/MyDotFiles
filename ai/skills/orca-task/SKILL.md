@@ -25,7 +25,7 @@ description: タスク（Issue など）を Orca の worktree に渡し、そこ
 
 ## 利用枠
 
-`bash ~/.claude/usage-guard/usage-guard.sh status` で、Claude と Antigravity の枠の段階（`ok` `low` `no-new-work` `stop` `unknown`）とリセットの時刻を確かめる。`no-new-work` 以上では hook も止める。段階としきい値は `ai/README.md` の「利用枠のガード」。
+`bash ~/.claude/usage-guard/usage-guard.sh status` で、Claude と Antigravity の枠の段階（`ok` `low` `no-new-work` `stop` `unknown`）とリセットの時刻を確かめる。`no-new-work` 以上では hook も止める。段階としきい値は `~/MyDotFiles/ai/README.md` の「利用枠のガード」。
 
 - メイン: worktree を作る前に確かめる。`claude` が `ok`・`unknown` なら 4 件まで、`low` なら進行中を含めて 2 件まで。`no-new-work` 以上なら振り分けず、リセットをユーザーに伝える
 - タスク担当者: 計画レビュー・実装者・PR レビューを起動する前と、マージの前に確かめる

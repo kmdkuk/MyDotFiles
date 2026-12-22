@@ -1,6 +1,6 @@
 ---
 name: cross-review
-description: 実装した変更を、Orca で別のエージェント（Claude なら Antigravity、Antigravity なら Claude）にレビューさせ、指摘を判断して反映する。「別のエージェントにレビューさせて」「Antigravity にレビューさせて」「cross-review」と言われたときに使う。Orca の中（環境変数 ORCA_AGENT_SESSION_ID がある）でだけ使える。
+description: 実装した変更を、Orca で別のエージェント（Claude なら Antigravity、Antigravity なら Claude）にレビューさせ、指摘を判断して反映する。「別のエージェントにレビューさせて」「Antigravity にレビューさせて」「cross-review」と言われたときに使う。Orca の中（環境変数 ORCA_AGENT_SESSION_ID か ORCA_TERMINAL_HANDLE がある）でだけ使える。
 ---
 
 # クロスレビュー
@@ -9,7 +9,7 @@ description: 実装した変更を、Orca で別のエージェント（Claude �
 
 ## 準備
 
-- `ORCA_AGENT_SESSION_ID` がなければ Orca の外なので、使えないことを伝えて止める
+- `ORCA_AGENT_SESSION_ID` も `ORCA_TERMINAL_HANDLE` もなければ Orca の外なので、使えないことを伝えて止める
 - 変更は、プロジェクトの検証コマンド（`make test` など）が通った状態にしておく。コミットは任意
 - レビュー担当: 指定がなければ、自分が Claude なら `antigravity`、それ以外なら `claude`。`orca agent installed --json` にあるか確かめる
 - worktree の指定: 自分のチャットがその worktree にあれば `current`。別の worktree で作業しているときは `orca worktree list --json` の `id` を使い `id:<repoId>::<path>` で渡す
