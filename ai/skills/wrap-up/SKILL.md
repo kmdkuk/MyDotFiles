@@ -1,6 +1,6 @@
 ---
 name: wrap-up
-description: 作業の終わりに、振り返りを残し、Obsidian に記録し、ワーカー・ブランチ・worktree を片付ける。「片付けて」と言われたときと、PR をマージした後（作業をやめたときも）に使う。orca-task を使わなかった作業（Claude Code の worktree での直接の作業など）でも使う。
+description: 作業の終わりに、振り返りを残し、Obsidian に記録し、ワーカー・ブランチ・worktree を片付ける。「片付けて」と言われたときと、PR をマージした後（作業をやめたときも）に使う。orca-task を使わなかった作業（Claude Code の worktree での直接の作業など）でも使う。作業ブランチも worktree もないセッション（デフォルトブランチでの相談・調査・振り分けなど）では、依頼された作業が終わった区切りで、頼まれなくても「記録だけ」に使う。
 ---
 
 # 作業の片付け
@@ -12,6 +12,20 @@ description: 作業の終わりに、振り返りを残し、Obsidian に記録�
 3. 片付け
 
 ユーザーが「片付けは後で」と言ったら 1〜2 だけ行う。あとで頼まれたら 3 を行う。
+
+## 記録だけ（作業ブランチも worktree もないセッション）
+
+デフォルトブランチなどで相談・調査・振り分けをしたセッションでは、1 と 2 だけを確認なしで行う。3 は行わず、ブランチや worktree に触らない。
+
+- 行うとき: 依頼された作業が終わった区切り（振り分けが済んだ、調査や相談の結論が出たなど）。ユーザーの返事を待っている途中や、単発の質問に答えただけのときは行わない
+- 行わない人: ワーカー（実装者、レビュー担当）、サブエージェント、orca-task のタスク担当者。タスク担当者は、マージした後かタスクをやめるときに 1〜3 を行う
+- 1 の振り返りは、材料（つまずき、ユーザーの介入、スキルと違う判断、スキルを直す案、スキル候補）があるときだけ書く。なければ Obsidian だけに記録する
+- 二重に書かない
+  - 振り分けたタスクの中身は担当者が書くので、振り分けや相談でしたことと決めたことだけを書く
+  - ほかのスキルが Daily に書いたこと（merge-ready の結果など）は書かない
+  - 同じセッションの 2 回目以降は、前回の記録より後の分だけを書く。なければ何もしない
+- Plan Mode などで書き込めないときは、記録のために抜けようとせず、記録していないことを伝える。書き込めるようになったら、次の区切りでまとめて記録する
+- 最後に、記録した先（ノート名か Daily の 1 行、コメントの URL）を一言で報告する
 
 ## 1. 振り返り
 
@@ -45,6 +59,7 @@ description: 作業の終わりに、振り返りを残し、Obsidian に記録�
 
 1. Orca のワーカーを起動していたら、まだ開いているものを閉じる。`worker_done` 済みは `orca orchestration worker-release --dispatch <dispatchId>`、終わっていないものは `orca orchestration worker-stop --dispatch <dispatchId>`
 2. 消してよいかを確かめる。当てはまらないものがあれば、片付けずにユーザーに知らせる
+   - 消すブランチがデフォルトブランチではない（`git branch --show-current` で確かめる）。デフォルトブランチは、ローカルもリモートも消さない
    - `git status --short --ignored` で、未コミットの変更と、ignore した必要なファイル（`.env.local` など）がない
    - PR をマージしたなら、`gh pr view <番号> --json state,headRefOid` が `MERGED` で、`headRefOid` が `git rev-parse HEAD` と同じ（マージ後に足したコミットがない）。squash マージではブランチのコミットがデフォルトブランチに残らないので、`git branch --merged` や `git log origin/<デフォルトブランチ>..` では判断しない
    - マージせずにやめるなら、消えるコミットがあることをユーザーが承知している（未コミットの変更は上で止める）
@@ -64,7 +79,8 @@ description: 作業の終わりに、振り返りを残し、Obsidian に記録�
 | Claude Code の worktree | このセッションの EnterWorktree で作った（`.claude/worktrees/` の下） | 下の「Claude Code の worktree」 |
 | Orca の worktree | `orca worktree current --json` が成功し、`result.worktree.isMainWorktree` が `false` | 下の「Orca の worktree」 |
 | 手で作った worktree | `git rev-parse --git-dir` と `--git-common-dir` が違う（ほかのセッションの EnterWorktree で作ったものも含む） | 下の「手で作った worktree」 |
-| worktree ではない | 上のどれでもない | デフォルトブランチに切り替えて `git pull --rebase` し、`git branch -D <ブランチ>` |
+| worktree ではない作業ブランチ | 上のどれでもなく、今のブランチがデフォルトブランチではない | デフォルトブランチに切り替えて `git pull --rebase` し、`git branch -D <ブランチ>` |
+| デフォルトブランチ | 上のどれでもない | 何も消さない（上の「記録だけ」） |
 
 ### Claude Code の worktree
 
