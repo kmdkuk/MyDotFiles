@@ -7,6 +7,7 @@
 - `./scripts/verify.sh`（Windows は `./windows/scripts/verify.ps1`）。`setup.sh` 済みの環境が前提
 - シェルスクリプトだけなら `./scripts/lint-shell.sh`
 - AI エージェント向けの設定だけなら `./scripts/setup-ai.sh --check`
+  - worktree では配布先のリンクがメインの clone を指すため、必ず失敗する。`./scripts/setup-ai.sh --home <一時ディレクトリ>` で配ってから `./scripts/setup-ai.sh --check --home <同じディレクトリ>` で確かめる
 
 ## 決まりと落とし穴
 - ホームの設定ファイルはこのリポジトリへのリンク。直すのはリポジトリ側

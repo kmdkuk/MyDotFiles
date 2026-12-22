@@ -6,5 +6,5 @@
 - **Antigravity の報告が止まる**: `worker_done` を送る `orca orchestration send` で Antigravity が許可を求めることがある。許可はユーザーがレビュー担当の端末で答える。エスカレーションに `--report-path` が出ていれば、そのファイルを読んで先に進めてよい。そのワーカーは終わっていない扱いで残るので、片付けでは `worker-stop` で閉じる
 - **実装者の許可の画面**: 実装者がテストなどで許可を求めると、画面は実装者の端末に出る。ユーザーに、どの端末で何を許可するかを伝える
 - **許可の画面の選択肢**: 2 番目以降は今後も確認なしにする設定を含むことがある。今回だけなら 1 番目を選ぶよう伝える
-- **worktree の二重作成**: `orca worktree create` は失敗に見えても再実行しない。`grep` で出力の一部だけを見ると成功を見落としやすい。`orca worktree list --json` で確かめてから判断する。二重にできたら、作ったばかりの側を `orca worktree rm` で消す
-- **worktree を自分で作らない**: Orca に作らせる。Claude Code の Agent ツールの worktree（`.claude/worktrees/`）は Orca の画面に出ず、セッションも紐づかない
+- **worktree で配布の確認が失敗する**: 配布先のリンクはメインの clone を指すので、配布先を見る検証（MyDotFiles の `./scripts/setup-ai.sh --check` など）は worktree では変更が正しくても失敗する。一時ディレクトリに配って確かめる（手順はプロジェクトの AGENTS.md）
+- **rebase で生成ファイルが衝突する**: 生成文書などは手で解かず、デフォルトブランチ側を取って（rebase 中は `git checkout --ours <ファイル>`）、生成コマンドを流し直す
