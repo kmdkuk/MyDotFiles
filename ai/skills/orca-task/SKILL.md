@@ -21,7 +21,7 @@ description: タスク（Issue など）を Orca の worktree に渡し、そこ
 
 - [references/dispatch.md](references/dispatch.md): メインの振り分け（worktree の作成コマンド、担当者の effort の選び方）
 - [references/workers.md](references/workers.md): ワーカーの起動コマンド、実装者とレビュー担当のモデル、依頼文の中身、閉じ方、外れたときの上げ方
-- [references/pitfalls.md](references/pitfalls.md): つまずきやすいところ（Plan Mode、許可の画面、worktree の二重作成など）
+- [references/pitfalls.md](references/pitfalls.md): つまずきやすいところ（Plan Mode、許可の画面、worktree での検証、rebase の衝突など）
 
 ## 利用枠
 
@@ -79,6 +79,8 @@ description: タスク（Issue など）を Orca の worktree に渡し、そこ
 - やり方の候補が複数ある（データの取り方、既存の仕組みに乗るかなど）
 - 方針の根拠が外部の記事や仕様にある
 
+選択肢を並べて聞く前に、利用者がやりたいこと（使い方の場面）と、外部の公開基準（Google のスタイルガイドなど）に乗せるかを 1 問で確かめる。依頼から分かっていれば聞かない。
+
 自分が既定の effort で動いていて、文書だけの変更でなければ、Antigravity（`gemini-4-neon`・既定）に計画をレビューさせる（`low` や文書だけの変更は省く。PR のレビューで足りる）。指摘を判断して計画を直す。再レビューは、方針が大きく変わったときだけ 1 回。レビューで計画が大きく変わり、上の条件に当たるようになったらユーザーに見せる。
 
 ### 3. 実装
@@ -96,7 +98,7 @@ description: タスク（Issue など）を Orca の worktree に渡し、そこ
 ### 4. 差分の確認とコミット、PR
 
 1. 実装者の `worker_done` が届いたら（自分で編集したときは検証が通ったら）、`git diff --stat` と、計画の中心になる箇所の差分を読んで計画どおりか確かめる。行単位の細かい確認は PR のレビューに任せる。直すものは実装者に `send` で戻す
-2. 自分でコミットし、push し、PR を作る。コミットと PR は commit・pr スキルに従う。push の許可はユーザーが自分のセッションで答える
+2. 自分でコミットする。PR を作る前に `git fetch` し、`origin/<デフォルトブランチ>` の新しいコミットが自分の変更と重なっていないかを確かめる（重なっていれば rebase して検証を通し直す）。それから push し、PR を作る。コミットと PR は commit・pr スキルに従う。push の許可はユーザーが自分のセッションで答える
 3. `orca worktree set --worktree current --pr <番号>` で PR を worktree に紐づける
 
 ### 5. PR のレビュー
@@ -125,7 +127,11 @@ Antigravity にレビューさせる（モデルは workers.md の表。文書�
 
 許可が出たら:
 
-1. PR が衝突しているとき（`gh pr view --json mergeable` が `CONFLICTING`）、またはリポジトリの設定がマージ前にブランチを最新にすることを求めるときだけ、`git fetch` して `git rebase origin/<デフォルトブランチ>` し、検証を通し直してから `git push --force-with-lease` する（自分の PR のブランチに限る。`--force` は使わない）。衝突の解き方に判断が要るときはユーザーに聞く
+1. 次のどれかに当たるときだけ、`git fetch` して `git rebase origin/<デフォルトブランチ>` し、検証を通し直してから `git push --force-with-lease` する（自分の PR のブランチに限る。`--force` は使わない）。衝突の解き方に判断が要るときはユーザーに聞く
+   - PR が衝突している（`gh pr view --json mergeable,mergeStateStatus` の `mergeable` が `CONFLICTING`）
+   - リポジトリの設定が、マージ前にブランチを最新にすることを求める
+   - 必須チェックが後から追加され、PR が `BLOCKED` になった
+   - 同じファイルを触る並行タスクが先にマージされた（衝突がなくても）
 2. CI が通っていることを確かめ、リポジトリの設定に合う方法（squash など）で `gh pr merge` する（`--delete-branch` は付けない。worktree の中ではデフォルトブランチに切り替えられない）
 3. まだ開いているワーカーを閉じる（workers.md の「ワーカーを閉じる」）
 4. wrap-up スキルに従って、振り返り、記録、片付けをする
