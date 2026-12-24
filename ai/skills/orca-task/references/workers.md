@@ -45,9 +45,9 @@ orca orchestration worker-start --environment local --worktree current --agent c
 
 実装者の `ask`（`question`）には、計画を書いた自分が答える: `orca orchestration reply --id <message_id> --body-file <答え>`。ユーザーに聞く必要があれば、先に `orca orchestration send --to dispatch:<dispatchId> --thread-id <message_id> --subject 'Asking the user' --body '<聞いていること>'` で待ってもらう。答えに合わせて `.orca-task/plan.md` も直す。
 
-## PR のレビュー
+## 差分のレビュー
 
-範囲は `git diff origin/<デフォルトブランチ>...HEAD`。モデルと effort は、品質の基準を満たす最も低い段階を選ぶ（Gemini API の公式の指針）。
+範囲は `git diff origin/<デフォルトブランチ>...HEAD`。PR を作る前のローカルのコミットに対して行う。モデルと effort は、品質の基準を満たす最も低い段階を選ぶ（Gemini API の公式の指針）。
 
 | レビュー担当 | 当てはまる差分 |
 |---|---|
@@ -65,7 +65,7 @@ Antigravity の枠が足りずレビューを出せないときは、ユーザ�
 見落としや判断の誤りがあれば「外れたときの上げ方」に従う（`xhigh` は `high` でも外れたときだけ）。
 
 ```bash
-orca orchestration worker-start --environment local --worktree current --agent antigravity --model <モデル> [--effort low] --keep-open --task-title 'Review PR: <タスク>' --spec-file <依頼文> --json
+orca orchestration worker-start --environment local --worktree current --agent antigravity --model <モデル> [--effort low] --keep-open --task-title 'Review diff: <タスク>' --spec-file <依頼文> --json
 ```
 
 ## ワーカーを閉じる
