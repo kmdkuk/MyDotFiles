@@ -119,6 +119,11 @@ for url in https://github.com/o/r https://me@github.com/o/r.git git@github.com:o
     expect "URL $url" silent "$push"
 done
 
+git -C "$cwd" remote set-url origin https://example.com/x@github.com/o/r.git
+expect "GitHub only in the path" ask "$push" "GitHub のリポジトリではない"
+git -C "$cwd" remote set-url origin https://github.com/o/r.git
+expect "spaces around a directory name" ask "cd ' sub ' && $push" "ディレクトリ"
+
 # --- no force push
 
 while IFS= read -r command; do

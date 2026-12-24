@@ -151,7 +151,7 @@ default_remote() {
 }
 
 main() {
-    local input fields cwd="" command="" parsed kind value
+    local input fields cwd="" command="" parsed line kind value
     local branch remote="" refspec="" positional=0 src dst url slug response facts
     input=$(cat)
     # Most calls end here, before any other program runs.
@@ -176,7 +176,10 @@ main() {
     esac
 
     cd "$cwd" || ask "作業ディレクトリに入れない"
-    while IFS=' ' read -r kind value; do
+    # Split by hand: read would trim spaces at the ends of a directory name.
+    while IFS= read -r line; do
+        kind=${line%% *}
+        value=${line#* }
         case "$kind" in
             push) ;;
             cd) CDPATH='' cd -- "$value" >/dev/null || ask "作業ディレクトリに入れない" ;;
@@ -237,6 +240,8 @@ EOT
     url=$(git remote get-url --push --all "$remote") || ask "push 先のリポジトリが分からない"
     case "$url" in
         https://github.com/*) slug=${url#https://github.com/} ;;
+        # "@github.com" in the path of another host
+        https://*[/?#]*@github.com/*) ask "push 先が GitHub のリポジトリではない" ;;
         https://*@github.com/*) slug=${url#https://*@github.com/} ;;
         ssh://git@github.com/*) slug=${url#ssh://git@github.com/} ;;
         git@github.com:*) slug=${url#git@github.com:} ;;
