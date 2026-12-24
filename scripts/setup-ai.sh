@@ -59,11 +59,12 @@ fi
 settings=$home_dir/.claude/settings.json
 state=$home_dir/.claude/.dotfiles-permissions.json
 source_permissions=$ai_dir/claude-permissions.json
+source_no_hooks=$ai_dir/claude-permissions-no-hooks.json
 source_hooks=$ai_dir/claude-hooks.json
 source_env=$ai_dir/claude-env.json
 
 if [ "$has_jq" = 1 ]; then
-    for f in "$source_permissions" "$source_hooks" "$source_env" "$settings" "$state"; do
+    for f in "$source_permissions" "$source_no_hooks" "$source_hooks" "$source_env" "$settings" "$state"; do
         [ -s "$f" ] || continue
         if ! jq empty "$f" >/dev/null 2>&1; then
             echo "setup-ai: invalid JSON, nothing changed: $f" >&2
@@ -258,6 +259,7 @@ fi
 # and leave the user's own entries alone (Orca's hooks included). The state file records what we added.
 # An env value or defaultMode the user set to something else is kept.
 # Hooks are not merged on Windows: how a bash hook runs there is not checked yet.
+# claude-permissions-no-hooks.json has the rules that a hook replaces elsewhere.
 
 if [ "$has_jq" = 0 ]; then
     echo "setup-ai: jq not found, skipped Claude Code permissions" >&2
@@ -271,12 +273,18 @@ else
     }
     merged=$(jq -n \
         --slurpfile cur "$(json_input "$settings")" \
-        --slurpfile src "$source_permissions" \
+        --slurpfile base "$source_permissions" \
+        --slurpfile nsrc "$(json_input "$source_no_hooks")" \
         --slurpfile hsrc "$(json_input "$source_hooks")" \
         --slurpfile esrc "$(json_input "$source_env")" \
         --slurpfile prev "$(json_input "$state")" \
         --argjson windows "$is_windows" '
         ($cur[0] // {}) as $cur
+        | [$base[0]
+           | if $windows == 1 then
+               reduce ("deny", "ask") as $key (.;
+                 .permissions[$key] = (.permissions[$key] // []) + (($nsrc[0] // {}).permissions[$key] // []))
+             else . end] as $src
         | reduce ("deny", "ask") as $key ({settings: $cur, state: {permissions: {}}};
             ($cur.permissions[$key] // []) as $c
             | ($src[0].permissions[$key] // []) as $s

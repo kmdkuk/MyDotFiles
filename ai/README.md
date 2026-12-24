@@ -16,6 +16,7 @@ Claude Code と Antigravity（と Codex）に共通で配る設定の正本。�
 - Windows では Git Bash で動く。リンクの新規作成には管理者権限（または開発者モード）が要る。作れないときは管理者で `setup.ps1` を実行する
 - 同じ場所にある実ファイルは `.bak-<日時>` に退避する（スキルは `skills.bak-<日時>/` へ）。リンクを作れないときも権限と環境変数は反映し、終了コード 1 で終わる
 - 権限・環境変数・hook は、自分で足した設定（Orca の hook も）は残す。ここから消したものは配布先からも消える（記録は `~/.claude/.dotfiles-permissions.json`）。Windows では hook をマージしない
+- hook に置き換えた権限ルールは `claude-permissions-no-hooks.json` に置く。hook をマージしない Windows にだけ配る
 - 環境変数は、配布先で別の値にしたものはその値を残す（`setup-ai: kept your env...` と表示する）
 - Claude Code の組み込みの自動更新は `DISABLE_AUTOUPDATER=1` で止めている。Claude Code は aqua（WSL など）と scoop（Windows）で入れ、版は Renovate で上げるため。止めないと、`~/.claude.json` の `installMethod` が `native` のまま残った環境で、ネイティブ版が `~/.local/bin` と `~/.local/share/claude/versions` に入り直し、PATH 上で aqua 版・scoop 版を隠すことがある
 - Claude Code は Plan Mode で始まる（`permissions.defaultMode`）。計画を承認すると実行に移る
@@ -49,6 +50,21 @@ Claude の 5 時間枠と 1 週間枠を使い切る前に、新しい作業や�
 - 止めるのは目安。`$(...)` や `bash -c` の中、`sed -i` での編集は見ない
 - Windows は対象外（hook をマージしない）
 - Orca の中のセッションには、Orca が `~/.claude/settings.json` を同期した後に入る
+
+## force push の確認
+
+`git push --force-with-lease` は、自分の open な PR のブランチを更新するときだけ、確認なしで通す。本体は `force-push-guard/force-push-guard.sh`（配布先は `~/.claude/force-push-guard/`）で、Claude Code の PreToolUse hook として動く。権限の `ask` は hook の返事に関係なく確認を出すので、`ask` には置かない。
+
+- 確認を省くのは、次をすべて満たすとき。1 つでも外れるか、調べられない（`gh` の失敗や 8 秒の時間切れなど）ときは確認を出す
+  - 現在のブランチがデフォルトブランチではない
+  - push 先が、現在のブランチと同じ名前のブランチだけ（`push.default` などの設定も見る）
+  - そのブランチに、自分が作った open な PR がある（GitHub だけ）
+- 満たしても許可を返すのではなく、何も返さない。auto モードの判定や、ほかの権限ルールはそのまま働く
+- 読み解くのは `git push ...` と `git -C <dir> push ...`、その前に `cd <dir> &&` が付いた形だけ。後ろに別のコマンドが続くのはよい。前に別のコマンドがある、変数や `$(...)` を使うなどの形は確認を出すので、push は単独で実行する
+- コミットメッセージなどの文中に書いただけなら確認は出ない。ただし、ヒアドキュメントや `$(...)` の中に `git push --force-with-lease` と書くと確認が出る
+- hook が動かないときも確認を出し、hook の時間切れでは実行を止める（`onFailure`）
+- `--force` と `-f` は、これまでどおり権限の `deny` で止める
+- PowerShell ツールと Windows は hook の対象外。`ask` が残るので、毎回確認が出る
 
 ## ルールを足す・削る基準
 

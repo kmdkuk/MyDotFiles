@@ -54,8 +54,6 @@
       "Read(~/.gemini/jetski-standalone-oauth-token)"
     ],
     "ask": [
-      "Bash(git push --force-with-lease*)",
-      "Bash(git push * --force-with-lease*)",
       "Bash(git reset --hard*)",
       "Bash(git clean *)",
       "PowerShell(git push --force-with-lease*)",

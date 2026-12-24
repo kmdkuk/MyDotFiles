@@ -10,6 +10,18 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Bash(git *)",
+            "command": "bash \"$HOME/.claude/force-push-guard/force-push-guard.sh\" || echo '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"ask\",\"permissionDecisionReason\":\"force-push-guard が動かない\"}}'",
+            "timeout": 20,
+            "onFailure": "block"
+          }
+        ]
       }
     ]
   }

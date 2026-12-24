@@ -565,13 +565,14 @@ check "25c no CLI, no refresh" test ! -e "$claude_attempt"
 # ============ setup-ai.sh
 
 orca_hook='{"matcher":"*","hooks":[{"type":"command","command":"/orca/hooks/pre-tool-use.sh"}]}'
-source_hook=$(jq -c '.hooks.PreToolUse[0]' "$repo_root/ai/claude-hooks.json")
+source_hooks=$(jq -r '.hooks.PreToolUse | map(tojson) | join(",")' "$repo_root/ai/claude-hooks.json")
 setup_ai() {
     local dir="$1"
     shift
     "$BASH" "$dir/scripts/setup-ai.sh" --home "$H" ${1+"$@"} >/dev/null 2>&1
 }
 settings_hooks() { jq -c '.hooks.PreToolUse' "$H/.claude/settings.json"; }
+sorted() { printf '%s' "$1" | jq -c sort; }
 
 # 26
 new_env
@@ -579,9 +580,9 @@ H=$T/target
 mkdir -p "$H/.claude"
 jq -n --argjson h "$orca_hook" '{statusLine: {type: "command", command: "/orca/statusline.sh"}, hooks: {PreToolUse: [$h]}}' >"$H/.claude/settings.json"
 setup_ai "$repo_root"
-check "26 Orca hook kept, ours added" eq "$(settings_hooks)" "[$orca_hook,$source_hook]"
+check "26 Orca hook kept, ours added" eq "$(settings_hooks)" "[$orca_hook,$source_hooks]"
 check "26 statusLine unchanged" eq "$(jq -c .statusLine "$H/.claude/settings.json")" '{"type":"command","command":"/orca/statusline.sh"}'
-check "26 state records the hook" eq "$(jq -c .hooks.PreToolUse "$H/.claude/.dotfiles-permissions.json")" "[$source_hook]"
+check "26 state records the hook" eq "$(jq -c '.hooks.PreToolUse | sort' "$H/.claude/.dotfiles-permissions.json")" "$(sorted "[$source_hooks]")"
 
 # 27
 before=$(cat "$H/.claude/settings.json" "$H/.claude/.dotfiles-permissions.json")
@@ -604,7 +605,7 @@ new_env
 H=$T/target
 mkdir -p "$H"
 setup_ai "$repo_root"
-check "28 settings created with the hook" eq "$(settings_hooks)" "[$source_hook]"
+check "28 settings created with the hook" eq "$(settings_hooks)" "[$source_hooks]"
 
 # 29, 30: change the source in a copy of the repository
 new_env
@@ -614,9 +615,9 @@ cp -R "$repo_root/ai" "$repo_root/scripts" "$T/repo/"
 jq -n --argjson h "$orca_hook" '{hooks: {PreToolUse: [$h]}}' >"$H/.claude/settings.json"
 setup_ai "$T/repo"
 jq '.hooks.PreToolUse[0].hooks[0].command = "bash new-guard.sh"' "$repo_root/ai/claude-hooks.json" >"$T/repo/ai/claude-hooks.json"
-new_hook=$(jq -c '.hooks.PreToolUse[0]' "$T/repo/ai/claude-hooks.json")
+new_hooks=$(jq -r '.hooks.PreToolUse | map(tojson) | join(",")' "$T/repo/ai/claude-hooks.json")
 setup_ai "$T/repo"
-check "29 changed hook replaces the old one" eq "$(settings_hooks)" "[$orca_hook,$new_hook]"
+check "29 changed hook replaces the old one" eq "$(sorted "$(settings_hooks)")" "$(sorted "[$orca_hook,$new_hooks]")"
 echo '{}' >"$T/repo/ai/claude-hooks.json"
 setup_ai "$T/repo"
 check "30 removed hook goes, Orca hook stays" eq "$(settings_hooks)" "[$orca_hook]"
@@ -686,6 +687,32 @@ check "38 same value set by hand is not recorded" eq "$(state_env)" null
 echo '{}' >"$T/repo/ai/claude-env.json"
 setup_ai "$T/repo"
 check "38 hand-set value stays" eq "$(settings_env)" '{"DISABLE_AUTOUPDATER":"1"}'
+
+# 39: the force-push ask rules leave where the hook is merged, and stay where it is not
+settings_ask() { jq -c '[.permissions.ask[] | select(test("^Bash.*force-with-lease"))] | length' "$H/.claude/settings.json"; }
+new_env
+H=$T/target
+mkdir -p "$H/.claude" "$T/repo"
+cp -R "$repo_root/ai" "$repo_root/scripts" "$T/repo/"
+jq -s '.[0].permissions.ask += .[1].permissions.ask | .[0]' "$repo_root/ai/claude-permissions.json" \
+    "$repo_root/ai/claude-permissions-no-hooks.json" >"$T/repo/ai/claude-permissions.json"
+setup_ai "$T/repo"
+check "39 old rules distributed" eq "$(settings_ask)" 2
+cp "$repo_root/ai/claude-permissions.json" "$T/repo/ai/claude-permissions.json"
+setup_ai "$T/repo"
+check "39 old rules removed" eq "$(settings_ask)" 0
+check "39 PowerShell rules stay" eq "$(jq -c '[.permissions.ask[] | select(test("^PowerShell.*force-with-lease"))] | length' "$H/.claude/settings.json")" 2
+
+# 40
+new_env
+H=$T/target
+mkdir -p "$H"
+printf '#!/bin/sh\necho MINGW64_NT-10.0\n' >"$T/bin/uname"
+chmod +x "$T/bin/uname"
+setup_ai "$repo_root"
+check "40 Windows keeps the rules" eq "$(settings_ask)" 2
+check "40 Windows has no hooks" eq "$(jq -c 'has("hooks")' "$H/.claude/settings.json")" false
+check "40 --check passes" setup_ai "$repo_root" --check
 
 # ============ summary
 
