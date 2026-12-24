@@ -86,5 +86,6 @@ Claude Code の PostToolUse hook で、編集したファイルをすぐ自動�
 
 ## CI
 
+- 書く前に、そのリポジトリでジョブが動くかを確かめる。private リポジトリでは GitHub-hosted の実行枠が切れていてジョブが開始すらしないことがあり、self-hosted runner はリポジトリ単位の登録なので別のリポジトリのものは使えない（`gh api repos/<owner>/<repo>/actions/runners`）。どちらも使えなければ、CI の代わりに Lefthook で守るかをユーザーに聞く
 - 検証コマンドと同じ内容を、書き換えなしで実行する。pre-commit は回避できるので、最後の砦は CI
 - lint や Lefthook の設定を緩めてエラーを消さない。緩めるときは理由を設定ファイルのコメントに書き、方針ごと変えるなら ADR にする

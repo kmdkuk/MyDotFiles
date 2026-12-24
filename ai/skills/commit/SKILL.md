@@ -7,6 +7,7 @@ description: 変更内容を確認して Conventional Commits 形式のコミッ
 
 1. `git status` と `git diff --staged`（何もステージされていなければ `git diff`）を読んでから書く。ブランチ名や Issue タイトルからは推測しない
 2. 自分が作っていない変更はステージしない。無関係な変更が混ざるときは分ける
+3. `git commit` は単独の呼び出しで実行する。同じ呼び出しにほかのコマンドを並べると、その `-n`（`grep -n` など）が hook の省略（`git commit * -n *`）の禁止ルールに一致して拒否される。push や PR の作成もまとめない
 
 ## 形式
 
