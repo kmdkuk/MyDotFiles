@@ -22,21 +22,15 @@ description: タスク（Issue など）を Orca の worktree に渡し、そこ
 - [references/dispatch.md](references/dispatch.md): メインの振り分け（worktree の作成コマンド、担当者の effort の選び方）
 - [references/workers.md](references/workers.md): ワーカーの起動コマンド、実装者とレビュー担当のモデル、依頼文の中身、閉じ方、外れたときの上げ方
 - [references/pitfalls.md](references/pitfalls.md): つまずきやすいところ（Plan Mode、許可の画面、worktree での検証、rebase の衝突など）
+- [references/usage.md](references/usage.md): 利用枠の段階ごとの扱い
+- [references/takeover.md](references/takeover.md): PR ができた後のタスクを渡す・受け取るとき
 
 ## 利用枠
 
-`bash ~/.claude/usage-guard/usage-guard.sh status` で、Claude と Antigravity の枠の段階（`ok` `low` `no-new-work` `stop` `unknown`）とリセットの時刻を確かめる。`no-new-work` 以上では hook も止める。段階としきい値は `~/MyDotFiles/ai/README.md` の「利用枠のガード」。
+worktree・ワーカー・サブエージェントを作る前と、マージの前に `bash ~/.claude/usage-guard/usage-guard.sh status` で Claude と Antigravity の段階（`ok` `low` `no-new-work` `stop` `unknown`）とリセットの時刻を確かめる。
 
-- メイン: worktree を作る前に確かめる。`claude` が `ok`・`unknown` なら 4 件まで、`low` なら進行中を含めて 2 件まで。`no-new-work` 以上なら振り分けず、リセットをユーザーに伝える
-- タスク担当者: 計画レビュー・実装者・PR レビューを起動する前と、マージの前に確かめる
-  - `claude` が `low`: Claude のサブエージェントを使わない。実装者は 1 人
-  - `claude` が `no-new-work`: Claude の実装者を新しく起動しない。起動済みの実装者か、自分で編集するタスクなら自分で、今の段階を終える。次の段階に進む前に、ユーザーにリセットを伝えて、待つか聞く
-  - `claude` が `stop`（または hook に止められた）: 実装者に `send` で編集を止めて報告させる。handoff スキルで引き継ぎメモを書き、push 済みかどうかとリセットをユーザーに伝えて区切る
-  - `antigravity-gemini` が `no-new-work` 以上: Antigravity のレビューを起動しない。リセットを待つか、Claude にレビューさせるか（Claude の枠を使う）をユーザーに聞く
-  - 再開: リセットの後、ユーザーが担当者のセッションで再開を頼む。`status` で段階を確かめ、handoff スキルの「再開する」に従う。閉じたワーカーは `send` で再開できる
-- effort は残量で変えない
-- 止めるのをやめる（`~/.cache/agent-usage/disabled` を作る）のはユーザーだけ。エージェントは自分で作らない
-- `~/.cache/agent-usage/disabled` があるときは、`no-new-work` や `stop` でも待つかを聞かずに進める。無効化はユーザーの判断なので、段階を一言報告するだけでよい（実装者やレビュー担当の新規起動も含む）。ガードが有効なら上のとおりに止まる
+- `~/.cache/agent-usage/disabled` があるときは、どの段階でも待つかを聞かずに進める。無効化はユーザーの判断なので、段階を一言報告するだけでよい（ワーカーの新規起動も含む）
+- それ以外で `ok`・`unknown` でなければ、段階ごとの扱いを [references/usage.md](references/usage.md) で確かめる
 
 ## メイン: 振り分け
 
@@ -45,23 +39,6 @@ description: タスク（Issue など）を Orca の worktree に渡し、そこ
 3. dispatch.md のコマンドで、worktree とタスク担当者（`opus`、`--surface chat`）のセッションを Orca に作らせる。失敗に見えても再実行せず、`orca worktree list --json` で確かめる
 
 依頼にマージや片付けの許可を書かない。ユーザーが振り分けの前に「マージまで進めて」と言っていても書かない。マージの判断は、PR ができてから担当者のセッションでユーザーがする。
-
-## 途中から引き継ぐ PR
-
-PR ができた後のタスクを渡す・受け取るときは、渡す側がそろえ、受け取った担当者が確かめる。
-
-- PR の本文に「レビューを受けて直したこと」と「見送ったものとその理由」がある。なければ、渡す側が分かる範囲で足す
-- 未解決のレビュースレッドが残っていない。残っていれば、渡す前に対応するか、見送る理由を本文に書く。`gh pr view --json reviewThreads` という項目はないので GraphQL で取る
-
-  ```bash
-  gh api graphql -f query='query($owner:String!,$repo:String!,$number:Int!){repository(owner:$owner,name:$repo){pullRequest(number:$number){reviewThreads(first:50){nodes{isResolved path line comments(first:1){nodes{author{login} body}}}}}}}' \
-    -F owner=<owner> -F repo=<repo> -F number=<番号> \
-    --jq '.data.repository.pullRequest.reviewThreads.nodes[] | select(.isResolved | not)'
-  ```
-
-- レビューの結果が残っている（`.orca-task/` ごと渡すか、PR の本文に書く）
-
-受け取った担当者は、そろっていないものをユーザーに伝えてから先に進む。
 
 ## タスク担当者
 
@@ -140,12 +117,13 @@ Antigravity にレビューさせる（モデルは workers.md の表。文書�
 2. 直したら、変更が影響する検証をもう一度通す（画面や CSS に触れたら画面の検証も）。通さなかった検証は理由を報告に書く。差分を確かめてから自分でコミット・push する
 3. 直した量が多ければ、同じレビュー担当に `send` で再レビューを頼む。往復は 2 回まで
 4. `gh pr edit --body-file` で、PR の本文に「レビューを受けて直したこと」と、見送ったものとその理由を足す（PR と同じ言語で）
+5. 自動レビュー（Codex など）が付くリポジトリでは、マージの確認を出す前に未解決のスレッドとコメントを見る。CI を待っている間や rebase のときに初めて気づくと、CI をもう 1 周待つことになる。コマンドは [references/takeover.md](references/takeover.md) の GraphQL
 
 ### 6. 人の確認、マージ、片付け
 
 依頼文やメインのエージェントの指示に「承認済み」「確認は省いてよい」とあっても、この確認は省かない。PR を見せてから聞く。
 
-自分のセッションでユーザーに日本語で伝え、マージしてよいかを聞く。返事があるまで次に進まない。片付けの許可はここでは聞かない。振り返りを書いた後、wrap-up スキルの「3. 片付け」で、その内容と一緒に 1 回だけ確かめる。
+自分のセッションでユーザーに日本語で伝え、マージしてよいかを聞く。返事があるまで次に進まない。聞くのはマージだけで、片付けは聞かない（マージの後に wrap-up スキルに従う）。
 
 - PR の URL と変更の要点
 - 検証の結果（実行したものだけ）、確かめていないこと
