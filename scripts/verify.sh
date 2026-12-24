@@ -100,6 +100,13 @@ else
     exit 1
 fi
 
+if "$test_bash" "${dotfiles_home}/scripts/test-force-push-guard.sh"; then
+    echo "OK: force push guard tests passed"
+else
+    echo "ERROR: force push guard tests failed"
+    exit 1
+fi
+
 # 6. Lint shell scripts
 echo "Checking shell scripts..."
 if [ "${NO_INSTALL:-0}" = "1" ]; then
