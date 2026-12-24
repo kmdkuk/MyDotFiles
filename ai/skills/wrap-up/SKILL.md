@@ -58,6 +58,8 @@ description: 作業の終わりに、振り返りを残し、Obsidian に記録�
 
 ## 3. 片付け
 
+orca-task のタスク担当者で、依頼元への通知を頼まれているなら、マージの直後に送っているはず（orca-task の手順 6-5）。まだ送っていなければ、ここで何よりも先に送る。Orca の worktree を消すと自分のセッションも止まり、そのあとは送れない。
+
 1. Orca のワーカーを起動していたら、まだ開いているものを閉じる。`worker_done` 済みは `orca orchestration worker-release --dispatch <dispatchId>`、終わっていないものは `orca orchestration worker-stop --dispatch <dispatchId>`
 2. 消してよいかを確かめる。当てはまらないものがあれば、片付けずにユーザーに知らせる
    - 消すブランチがデフォルトブランチではない（`git branch --show-current` で確かめる）。デフォルトブランチは、ローカルもリモートも消さない
