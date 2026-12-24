@@ -96,6 +96,8 @@ ExitWorktree を `action: "remove"` で呼ぶ。worktree とブランチの両�
 2. `git checkout --detach` してから `git branch -D <ブランチ>` でローカルのブランチを消す（`orca worktree rm --delete-branch` は、マージを Orca が確かめられたブランチしか消さず、squash マージのブランチは残ることがある）
 3. `orca worktree rm --worktree id:<repoId>::<path> --json` で worktree を消す。`current` は指定できない。Orca は中のセッションを自分も含めて止めてから消すので、これを最後のコマンドにする。`--force` は使わない
 
+消したあとに `detached-<worktree 名>-<短縮 SHA>` というブランチが残ることがある（Orca が detached HEAD を失わないよう保存する）。ここでは自分のセッションが止まるので確かめられない。次に同じリポジトリで片付けるとき、下の「残ったブランチ」で一緒に消す。
+
 ### 外から Orca の worktree を消す
 
 自分はその中にいないので、消してもこのセッションは止まらない。
@@ -104,6 +106,17 @@ ExitWorktree を `action: "remove"` で呼ぶ。worktree とブランチの両�
 2. 上の「2. 消してよいかを確かめる」は、`git -C <worktree のパス>` を付けて行う
 3. `git -C <worktree のパス> checkout --detach` してから、メインの clone で `git branch -D <ブランチ>` を実行する
 4. `orca worktree rm --worktree id:<repoId>::<path> --json` で worktree を消す。`--force` は使わない
+5. 下の「残ったブランチ」を確かめる
+
+### 残ったブランチ
+
+Orca の worktree を消したあと、`detached-<worktree 名>-<短縮 SHA>` というブランチが残ることがある（detached HEAD を失わないよう保存される）。自分が消した分だけでなく、前の片付けで残った分も溜まる。
+
+```bash
+git branch --list 'detached-*'
+```
+
+出てきたものは、`git log --oneline origin/<デフォルトブランチ>..<ブランチ>` に残る差分がないか、差分があっても内容がデフォルトブランチと同じ（squash やリワードで取り込まれた）なら `git branch -D` で消す。`git cherry` が未マージ（`+`）と出しても、文言を変えて取り込まれていると patch-id が一致しないので、ファイル単位で `git diff <ブランチ>:<パス>` と比べ直してから判断する。
 
 ### 手で作った worktree
 
