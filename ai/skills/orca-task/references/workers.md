@@ -24,13 +24,14 @@ orca orchestration worker-start --environment local --worktree current --agent a
 
 | 実装者 | 当てはまる変更 |
 |---|---|
-| `sonnet`・`low` | 文言、文書、設定だけ |
 | `sonnet`・既定 | 計画どおりにコードを書く、ふつうの変更 |
 | `opus`・既定 | 計画が決まっていても書くのが難しい（アルゴリズム、並行処理、型の込み入った作り替え）。長い履歴を持つ自分より、新しい文脈に書かせるほうが安い |
 
 ```bash
 orca orchestration worker-start --environment local --worktree current --agent claude --model <モデル> [--effort low] --keep-open --task-title 'Implement: <タスク>' --spec-file <依頼文> --json
 ```
+
+段階を分けた大きいタスクでは、1 段階が終わるたびに実装者を起動し直す。同じ実装者に `send` で続けると文脈が積み上がり、前に読んだことの想起が落ちる。目安は 30 万トークン（`kmdkuk/obsidian-checklist-sync#58` では 2 段階と修正 2 回を同じ実装者で続け、184 回・32 万まで伸びた）。
 
 依頼文に入れること:
 
@@ -52,6 +53,8 @@ orca orchestration worker-start --environment local --worktree current --agent c
 |---|---|
 | `gemini-helium`・`low` | 文書だけ、差分が数行、または自分が `low` で動いた |
 | `gemini-4-neon`・既定（Medium） | それ以外のコードの差分 |
+
+Antigravity の枠が足りずレビューを出せないときは、ユーザーに確認してから Claude に替える。モデルは差分の規模で決める: 文書だけ・数行なら `sonnet`・`low`、ふつうのコードなら `sonnet`・既定、設計に関わる大きい差分なら `opus`・既定。
 
 指摘を判断するときは、一次情報（ソース、公式文書）で確かめる:
 
