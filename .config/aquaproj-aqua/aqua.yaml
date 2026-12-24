@@ -25,4 +25,4 @@ packages:
   - name: openai/codex@rust-v0.179.0
   - name: jetify-com/devbox@0.23.2
   - name: aws/aws-cli@2.44.8
-  - name: google-antigravity/antigravity-cli@1.6.3
+  - name: google-antigravity/antigravity-cli@1.6.4
