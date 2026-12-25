@@ -45,6 +45,36 @@ function Show-PecoHistory {
 
 Set-PSReadLineKeyHandler -Key Ctrl+r -ScriptBlock { Show-PecoHistory }
 
+# Distribute ai/ when it changed (PowerShell port of ensure_ai_distributed in shell/functions/dotfiles.sh)
+function Update-DotfilesAi {
+  param(
+    [Parameter(Mandatory)] [string]$DotfilesHome,
+    [Parameter(Mandatory)] [string]$GitExe
+  )
+  $esc = [char]27
+  $setupAi = Join-Path $DotfilesHome "windows\scripts\invoke-setup-ai.ps1"
+  if (-not (Test-Path $setupAi)) { return }
+
+  $rev = & $GitExe -C $DotfilesHome rev-parse "HEAD:ai" 2>$null
+  if ($LASTEXITCODE -ne 0 -or -not $rev) { return }
+  $rev = "$rev".Trim()
+
+  # Cache file shared with bash
+  $cacheDir = if ($env:XDG_CACHE_HOME) { $env:XDG_CACHE_HOME } else { Join-Path $HOME ".cache" }
+  $revFile = Join-Path $cacheDir "dotfiles_ai_rev"
+  if ((Test-Path $revFile) -and ((Get-Content $revFile -Raw).Trim() -eq $rev)) { return }
+
+  # Leave the file alone on failure, so the next shell tries again
+  try {
+    . $setupAi
+    Invoke-SetupAi $DotfilesHome
+    if (-not (Test-Path $cacheDir)) { New-Item -ItemType Directory -Path $cacheDir -Force > $null }
+    Set-Content -Path $revFile -Value $rev -NoNewline
+  } catch {
+    Write-Host "$esc[31mMyDotFiles: $_$esc[m"
+  }
+}
+
 # Check dotfiles (PowerShell port of check_dirty_and_update in shell/functions/dotfiles.sh)
 function Test-DotfilesUpdate {
   $dotfilesHome = if ($env:DOTFILES_HOME) { $env:DOTFILES_HOME } else { Join-Path $HOME "MyDotFiles" }
@@ -54,6 +84,9 @@ function Test-DotfilesUpdate {
   $gitExe = $gitCmd.Source
 
   $esc = [char]27
+  # Before the dirty check: a dirty tree is no reason to keep a stale ~/.claude
+  Update-DotfilesAi $dotfilesHome $gitExe
+
   $status = & $gitExe -C $dotfilesHome status --porcelain 2>$null
   if ($status) {
     Write-Host "$esc[36m=== DOTFILES IS DIRTY ===$esc[m"
@@ -96,15 +129,7 @@ function Test-DotfilesUpdate {
         Write-Host "$esc[31mMyDotFiles: pull failed. Run it manually.$esc[m"
       } else {
         # Added or removed skills need new links
-        $setupAi = Join-Path $dotfilesHome "windows\scripts\invoke-setup-ai.ps1"
-        if (Test-Path $setupAi) {
-          try {
-            . $setupAi
-            Invoke-SetupAi $dotfilesHome
-          } catch {
-            Write-Host "$esc[31mMyDotFiles: $_$esc[m"
-          }
-        }
+        Update-DotfilesAi $dotfilesHome $gitExe
       }
     } else {
       Write-Host "$esc[33mMyDotFiles: origin/master has $behind new commit(s); not pulling on branch $branch.$esc[m"

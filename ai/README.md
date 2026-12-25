@@ -12,7 +12,10 @@ Claude Code と Antigravity（と Codex）に共通で配る設定の正本。�
 ./scripts/setup-ai.sh --check  # ずれの確認だけ
 ```
 
-- `setup.sh` / `setup.ps1` から呼ばれる。シェル起動時に MyDotFiles を自動 pull した後にも実行される
+- `setup.sh` / `setup.ps1` から呼ばれる。シェル起動時にも、配布済みの `ai/` が HEAD と違えば実行される（pull したかどうかに関わらず。自分でマージして master を進めたときも拾う）
+  - 配布済みのリビジョンは `~/.cache/dotfiles_ai_rev`（`git rev-parse HEAD:ai`）。一致していれば何もしない。実装は `shell/functions/dotfiles.sh` の `ensure_ai_distributed`
+  - コミットしていない `ai/` の編集は配られない（HEAD で判定するため）。試すなら自分で `./scripts/setup-ai.sh` を実行する
+  - すでに起動しているエージェントのセッションには届かない。設定を読み直させるには、そのセッションを開き直す
 - Windows では Git Bash で動く。リンクの新規作成には管理者権限（または開発者モード）が要る。作れないときは管理者で `setup.ps1` を実行する
 - 同じ場所にある実ファイルは `.bak-<日時>` に退避する（スキルは `skills.bak-<日時>/` へ）。リンクを作れないときも権限と環境変数は反映し、終了コード 1 で終わる
 - 権限・環境変数・hook は、自分で足した設定（Orca の hook も）は残す。ここから消したものは配布先からも消える（記録は `~/.claude/.dotfiles-permissions.json`）。Windows では hook をマージしない
