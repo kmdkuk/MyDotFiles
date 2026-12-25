@@ -1,8 +1,39 @@
 
+# Distribute ai/ when the committed ai/ differs from what was distributed last.
+# Keyed on the ai/ tree of HEAD, not on "we just pulled": master also moves by
+# a merge or a rebase done here or by an agent, and those used to be missed.
+# Uncommitted edits leave the tree unchanged, so nothing half-edited is distributed.
+function ensure_ai_distributed() {
+    local dotfiles_home="${DOTFILES_HOME:-$HOME/MyDotFiles}"
+    [ -f "${dotfiles_home}/scripts/setup-ai.sh" ] || return
+
+    local rev
+    rev="$(git -C "${dotfiles_home}" rev-parse HEAD:ai 2>/dev/null)" || return
+    [ -n "$rev" ] || return
+
+    # Cache file shared with PowerShell
+    local cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}"
+    local rev_file="$cache_dir/dotfiles_ai_rev"
+    if [ -f "$rev_file" ] && [ "$(cat "$rev_file" 2>/dev/null)" = "$rev" ]; then
+        return
+    fi
+
+    # Leave the file alone on failure, so the next shell tries again
+    if bash "${dotfiles_home}/scripts/setup-ai.sh"; then
+        mkdir -p "$cache_dir"
+        echo "$rev" >"$rev_file"
+    else
+        echo -e "\e[31mMyDotFiles: setup-ai failed. Run setup.sh manually.\e[m"
+    fi
+}
+
 # check dotfiles
 function check_dirty_and_update() {
     local dotfiles_home="${DOTFILES_HOME:-$HOME/MyDotFiles}"
     [ -d "${dotfiles_home}/.git" ] || return
+
+    # Before the dirty check: a dirty tree is no reason to keep a stale ~/.claude
+    ensure_ai_distributed
 
     local dirty
     dirty="$(git -C "${dotfiles_home}" status --porcelain 2>/dev/null)"
@@ -46,10 +77,9 @@ function check_dirty_and_update() {
             echo "git -C ${dotfiles_home} pull --ff-only origin master"
             if ! git -C "${dotfiles_home}" pull --ff-only origin master >/dev/null 2>&1; then
                 echo -e "\e[31mMyDotFiles: pull failed. Run it manually.\e[m"
-            elif [ -f "${dotfiles_home}/scripts/setup-ai.sh" ]; then
+            else
                 # Added or removed skills need new links
-                bash "${dotfiles_home}/scripts/setup-ai.sh" ||
-                    echo -e "\e[31mMyDotFiles: setup-ai failed. Run setup.sh manually.\e[m"
+                ensure_ai_distributed
             fi
         else
             echo -e "\e[33mMyDotFiles: origin/master has ${behind} new commit(s); not pulling on branch ${branch}.\e[m"
