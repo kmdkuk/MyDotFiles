@@ -13,31 +13,42 @@ jsdom のテストでは分からないこと（CSS の高さ、仮想化、Stri
 
 ## 1. 開発サーバー
 
-すでに動いていないか先に見る。Vite 8 は同じプロジェクトの二重起動を `vite:command-lock` で止めるので、ポートを変えても起動しない。
+すでに動いていないか先に見る。Vite 8 は同じプロジェクトの二重起動を `vite:command-lock` で止めるので、ポートを変えても起動しない（`--bypass-lock` で外せるが、外さずに動いているものを使う）。
 
 ```bash
 curl -s -o /dev/null -w '%{http_code}\n' http://localhost:5173/
 ```
 
-- 動いていて自分が起動したものでなければ、そのまま使う（読むだけなので壊さない）。止めない
+- 200 が返っても、**それが対象のアプリか確かめる。** 同じマシンの別リポジトリが同じポートを使っていることがある。下の `ss` で掴んでいるプロセスの作業ディレクトリを見るか、ページのタイトルと既知の要素が出るかで確かめる。別プロジェクトなら、空いているポートで自分のを起動する
+- 対象のアプリが動いていて自分が起動したものでなければ、そのまま使う（読むだけなので壊さない）。**止めない**
 - 動いていなければ自分で起動し、**自分が起動したものだけを最後に止める**
 
 ```bash
-pnpm dev --port <ポート> > /tmp/<名前>/dev.log 2>&1 &
+mkdir -p /tmp/<名前>
+(pnpm dev --port <ポート> > /tmp/<名前>/dev.log 2>&1 &)
 ```
 
 起動を `sleep` で待たず、`curl` が 200 を返すまで待つ。ログに `error when starting dev server` が出ていないかも見る。
 
-## 2. スクリプトを置く
-
-`/tmp` のスクリプトから `playwright` を import すると ESM の解決に失敗する。プロジェクトの `node_modules` へ symlink を張る。
+**止めるための PID は、起動時の `$!` ではなくポートから引く。** ツールの呼び出しごとにシェルが終わるので `$!` は残らず、`setsid` を挟んでも `$!` は実際のプロセスグループ長にならない（`setsid` が fork するため）。`pnpm` の下で `vite` が別 PID で動くので、グループごと止める。
 
 ```bash
-mkdir -p /tmp/<名前> && ln -sfn "<リポジトリ>/node_modules" /tmp/<名前>/node_modules
+pid=$(ss -tlnpH "sport = :<ポート>" | grep -o 'pid=[0-9]*' | head -1 | cut -d= -f2)
+pgid=$(ps -o pgid= -p "$pid" | tr -d ' ')
+```
+
+起動したら `pgid` を控えておく（後始末で使う）。止めてよいのは、自分が起動したサーバーの `pgid` だけ。
+
+## 2. スクリプトを置く
+
+`/tmp` のスクリプトから `playwright` を import すると解決に失敗する。プロジェクトの `node_modules` へ symlink を張る。
+
+```bash
+ln -sfn "<リポジトリ>/node_modules" /tmp/<名前>/node_modules
 node /tmp/<名前>/probe.mjs http://localhost:<ポート>/
 ```
 
-`.mjs` にする（`.js` だと CommonJS と解釈されて `import` が落ちる）。
+拡張子は `.mjs` にする。Node 22.7 以降は `package.json` がなければ `.js` でも `import` を解釈するが、親ディレクトリの `package.json` に `"type": "module"` がなければ CommonJS と解釈されて落ちる。`.mjs` なら版にも置き場所にも左右されない。
 
 ## 3. 測る
 
@@ -64,7 +75,7 @@ await b.close();
 console.log('console errors:', errs.length ? errs : 'none');
 ```
 
-- `pageerror` も拾う。React の例外は `console` には出ないことがある
+- `pageerror` も拾う。未捕捉の例外は `console` には出ず `pageerror` に出る。逆に ErrorBoundary が捕まえたものや開発時の警告は `console.error` にしか出ないので、両方要る
 - スクリーンショットは Read ツールで見る。1 枚で数千トークンかかるので、枚数は必要な分だけ
 
 ### 演出の時系列（ミリ秒）
@@ -93,7 +104,7 @@ CodeMirror など行を仮想化する実装では、DOM に見えている行�
 
 ## 4. 後始末
 
-1. 自分が起動した開発サーバーをプロセス id で止める（他人のものは止めない）
+1. 自分が起動した開発サーバーを止める（他人のものは止めない）。手順 1 で控えた `pgid` に `kill -- -<pgid>` を送り、`curl` が応答しなくなり `ss -tlnH "sport = :<ポート>"` が空になったことを確かめる
 2. `/tmp/<名前>/` を消す
 3. `git status` で、リポジトリに何も残っていないことを確かめる
 
@@ -101,5 +112,5 @@ CodeMirror など行を仮想化する実装では、DOM に見えている行�
 
 - `waitFor` は、最後の文字が入った時点で抜ける。その後に走る検査（ドリフトの警告など）は見落とす。待つ対象を明示する
 - 前のテストのマウス位置が残り、hover の色で落ちることがある。測る前に `p.mouse.move(0, 0)`
-- `getComputedStyle` では擬似要素（`::-webkit-progress-value` など）の色は取れない。スクリーンショットのピクセルを見る
+- `getComputedStyle(el, '::before')` のような標準の擬似要素は第 2 引数で取れるが、`::-webkit-progress-value` のような UA Shadow DOM の中のものは実際の値が返らない（透明が返る）。そこだけスクリーンショットのピクセルを見る
 - `node_modules` を symlink で共有した worktree で、Vitest の browser モードを同時に走らせない（片方が起動できない）
