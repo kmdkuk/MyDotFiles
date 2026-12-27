@@ -11,6 +11,7 @@ SKILL.md の「利用枠」の続き。`status` が `ok` でないときに読�
   - `antigravity-gemini` が `no-new-work` 以上: Antigravity のレビューを起動しない。リセットを待つか、Claude にレビューさせるか（Claude の枠を使う）をユーザーに聞く
   - 再開: リセットの後、ユーザーが担当者のセッションで再開を頼む。`status` で段階を確かめ、handoff スキルの「再開する」に従う。閉じたワーカーは `send` で再開できる
 - リセット待ちで止めたときも、控えたリセット時刻だけに頼らない。**再開のたびに `status` を見直す。** 時刻より早く空いていることがある（`kmdkuk/sabawner#492` と `#493` はどちらも、控えた 12/26 18:58 を待っていたが 12/25 の時点で使用量 2% に戻っていて、ユーザーに言われるまで気づけなかった）
-- effort は残量で変えない
-- 止めるのをやめる（`~/.cache/agent-usage/disabled` を作る）のはユーザーだけ。エージェントは自分で作らない
+- `claude` が `no-new-work` 以上で `antigravity-claude-gpt` に余裕があれば（`ok`・`low`）、Antigravity のワーカーを `--model claude-opus-5-5` で起動する選択肢をユーザーに出す（枠は別）
+- モデルと effort は残量で下げない。下げるくらいなら、枠を使い切るか止める
+- 止めるのをやめる（`agent-usage disable`、`~/.cache/agent-usage/disabled` の作成）のはユーザーだけ。エージェントは自分でしない
 - `status` の確認と `worker-start` を同じコマンドにまとめない。結果を読んでから起動する

@@ -30,6 +30,8 @@ description: タスク（Issue など）を Orca の worktree に渡し、そこ
 worktree・ワーカー・サブエージェントを作る前と、マージの前に `bash ~/.claude/usage-guard/usage-guard.sh status` で Claude と Antigravity の段階（`ok` `low` `no-new-work` `stop` `unknown`）とリセットの時刻を確かめる。
 
 - `~/.cache/agent-usage/disabled` があるときは、どの段階でも待つかを聞かずに進める。無効化はユーザーの判断なので、段階を一言報告するだけでよい（ワーカーの新規起動も含む）
+- `off:` に出たユニット・窓は、`disabled` と同じく待つかを聞かずに進める
+- `resets soon` が付いた枠は使い切ってよい
 - それ以外で `ok`・`unknown` でなければ、段階ごとの扱いを [references/usage.md](references/usage.md) で確かめる
 
 ## メイン: 振り分け
