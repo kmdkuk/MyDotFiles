@@ -769,7 +769,7 @@ not_offered() { ! offered "$1"; }
 put_times 92 0 - -
 check "48 no Antigravity cache" not_offered "$agent_call"
 put_agy 0 0 0 50
-check "48 room left" has "$(reason "$agent_call")" "$offer（枠は別、今 5h 0%・7d 50%）。"
+check "48 room left" has "$(reason "$agent_call")" "${offer}（枠は別、今 5h 0%・7d 50%）。"
 put_times 96 0 - -
 check "48 Edit at stop" offered "$edit_call"
 put_agy 0 0 0 85
