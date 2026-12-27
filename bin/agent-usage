@@ -18,7 +18,7 @@ while [ -L "$self" ]; do
 done
 guard=$(dirname "$self")/../ai/usage-guard/usage-guard.sh
 
-case "${1:-status}" in
+case "${1-status}" in
     status)
         if [ $# -le 1 ]; then
             exec "${BASH:-bash}" "$guard" status

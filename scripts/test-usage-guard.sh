@@ -651,15 +651,20 @@ pace_of() {
     put_times 0 "$1" - "$2"
     guard_status | sed -n '3p' | sed 's/^.*updated 0m ago//'
 }
-check "44 under 10%" eq "$(pace_of 9.9 1)" ""
-check "44 10%, within the pace" eq "$(pace_of 10 1)" ""
+check "44 within the pace" eq "$(pace_of 10 1)" ""
 check "44 100%" eq "$(pace_of 100 3)" " · pace: runs out in ~0d, resets in ~4d"
 check "44 decimal" eq "$(pace_of 70 4)" " · pace: runs out in ~1.7d, resets in ~3d"
 check "44 equal after rounding" eq "$(pace_of 50.1 3.5)" ""
 check "44 use up" eq "$(pace_of 99 7)" " · resets soon, use it up"
-put_agy_left 0 50 3600 $((7 * 86400))
-# shellcheck disable=SC2016 # expanded later by eval
-check "44 nothing elapsed" eval '! has "$(guard_status)" "pace:"'
+# agy_pace_of 7D SECONDS_LEFT: the same for the Gemini line, without the reset time
+with_fake agy
+agy_pace_of() {
+    put_agy_left 0 "$1" 3600 "$2"
+    guard_status | sed -n '6p' | sed 's/ · resets .* · updated 0m ago//'
+}
+check "44 nothing elapsed" eq "$(agy_pace_of 50 $((7 * 86400)))" "  7d: 50%"
+check "44 under 10%" eq "$(agy_pace_of 9.9 $((13 * 43200)))" "  7d: 10%"
+check "44 10%" eq "$(agy_pace_of 10 $((13 * 43200)))" "  7d: 10% · pace: runs out in ~4.5d, resets in ~6.5d"
 put_times 0 60 - 3
 echo '{"claude":{"7d":true}}' >"$cache/disabled.json"
 check "44 off" eq "$(guard_status | sed -n '3p')" "  7d: 60% · updated 0m ago · off"
@@ -749,6 +754,8 @@ for args in 'disable' 'disable codex' 'disable claude 1h' 'enable claude 5h x' '
     out=$(usage_cmd $args 2>/dev/null)
     check "47 exit 2: $args" eq "$?:$out" "2:"
 done
+out=$(usage_cmd "" 2>/dev/null)
+check "47 empty argument" eq "$?:$out" "2:"
 out=$(usage_cmd disable claude "" 2>/dev/null)
 check "47 empty window" eq "$?:$out" "2:"
 out=$(usage_cmd --help)
