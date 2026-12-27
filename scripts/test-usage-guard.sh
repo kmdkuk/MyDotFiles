@@ -195,7 +195,7 @@ with_fake claude
 claude_says "$claude_text"
 "$BASH" "$guard" refresh claude
 check "1 claude refresh" eq "$(cache_value "$claude_cache" '[.updated_at, .five_hour, .seven_day]')" \
-    '[2000000000,{"used_percentage":16,"resets":"Dec 20, 4:30pm (Asia/Tokyo)"},{"used_percentage":3,"resets":"Dec 27, 10am (Asia/Tokyo)"}]'
+    '[2000000000,{"used_percentage":16,"resets":"Dec 20, 4:30pm (Asia/Tokyo)","resets_at":2000014880},{"used_percentage":3,"resets":"Dec 27, 10am (Asia/Tokyo)","day":1}]'
 
 # 2
 new_env
@@ -296,7 +296,7 @@ with_fake claude
 claude_says "$(printf 'Current session: 16%% used · 52m of 5h  \r\nCurrent week (all models): 3%% used · resets Dec 27, 10am (Asia/Tokyo) \r\n')"
 "$BASH" "$guard" refresh claude
 check "9a no resets" eq "$(cache_value "$claude_cache" '[.five_hour, .seven_day.resets]')" \
-    '[{"used_percentage":16,"resets":null},"Dec 27, 10am (Asia/Tokyo)"]'
+    '[{"used_percentage":16,"resets":null,"resets_at":2000014880},"Dec 27, 10am (Asia/Tokyo)"]'
 
 # 9b
 new_env
@@ -313,7 +313,8 @@ check "9b null fraction skipped, empty reset_time" eq "$(cache_value "$agy_cache
 
 # 10
 new_env
-for pair in "59 0 ok" "60 0 low" "0 70 low" "79.9 0 low" "80 0 no-new-work" "0 85 no-new-work" "92 0 stop" "0 95 stop"; do
+for pair in "74.9 0 ok" "75 0 low" "0 69.9 ok" "0 70 low" "89.9 0 low" "90 0 no-new-work" "0 84.9 low" "0 85 no-new-work" \
+    "94.9 0 no-new-work" "95 0 stop" "0 94.9 no-new-work" "0 95 stop"; do
     # shellcheck disable=SC2086 # split the pair into positional parameters
     set -- $pair
     put_claude "$1" "$2"
@@ -359,7 +360,7 @@ new_env
 with_fake agy
 put_claude 63 20 120
 put_agy 3.0 15.66 0 0
-expected="claude: low
+expected="claude: ok
   5h: 63% · resets Dec 20, 4:30pm (Asia/Tokyo) · updated 2m ago
   7d: 20% · resets Dec 27, 10am (Asia/Tokyo) · updated 2m ago
 antigravity-gemini: ok
@@ -383,7 +384,7 @@ antigravity-claude-gpt: unknown"
 
 # 15
 new_env
-put_claude 82 10
+put_claude 92 10
 put_agy 0 0 0 0
 deny "15 worktree create" "$(bash_call 'orca worktree create --name x')" "Claude の利用枠の残りが少ない"
 deny "15 worker-start after cd" "$(bash_call 'cd /x && orca orchestration worker-start --agent claude --spec-file a')"
@@ -397,7 +398,7 @@ allow "15 worktree list" "$(bash_call 'orca worktree list')"
 allow "15 antigravity ok" "$(bash_call 'orca orchestration worker-start --agent antigravity --model gemini-4-neon')"
 allow "15 codex" "$(bash_call 'orca orchestration worker-start --agent codex')"
 check "15 reason" eq "$(reason "$agent_call")" \
-    "Claude の利用枠の残りが少ない（5h 82%）。新しい作業（worktree、Claude のワーカー、サブエージェント）は始めない。今の作業を区切りまで進め、枠のリセット（5h: Dec 20, 4:30pm (Asia/Tokyo)）をユーザーに伝える。止めるのをやめるかはユーザーが決める（$cache/disabled を作る）。"
+    "Claude の利用枠の残りが少ない（5h 92%）。新しい作業（worktree、Claude のワーカー、サブエージェント）は始めない。今の作業を区切りまで進め、枠のリセット（5h: Dec 20, 4:30pm (Asia/Tokyo)）をユーザーに伝える。Antigravity のワーカーを Claude のモデル（claude-opus-5-5）で動かす手がある（枠は別、今 5h 0%・7d 0%）。止めるのをやめるかはユーザーが決める（agent-usage disable claude 5h）。"
 
 # 16
 deny "16 chained commands" "$(bash_call 'orca orchestration worker-start --agent antigravity --spec-file a && orca orchestration worker-start --agent claude --spec-file b')"
@@ -405,18 +406,18 @@ deny "16 chained commands" "$(bash_call 'orca orchestration worker-start --agent
 # 17
 new_env
 put_claude 10 10
-put_agy 85 10 0 0
+put_agy 91 10 0 0
 deny "17 gemini" "$(bash_call 'orca orchestration worker-start --agent antigravity --model gemini-4-neon')" "Antigravity（Gemini）"
 deny "17 antigravity without --model" "$(bash_call 'orca orchestration worker-start --agent=antigravity')"
 allow "17 claude-gpt ok" "$(bash_call "orca orchestration worker-start --agent 'antigravity' --model claude-opus-5-5")"
 allow "17 claude" "$(bash_call 'orca orchestration worker-start --agent claude')"
 allow "17 Edit" "$(file_call Edit /r/a.txt)"
 check "17 reason" eq "$(reason "$(bash_call 'orca orchestration worker-start --agent antigravity')")" \
-    "Antigravity（Gemini） の利用枠の残りが少ない（5h 85%）。Antigravity のワーカーは起動しない。リセット（5h: 05/18 04:33）を待つか、ほかの手段にするかをユーザーに聞く。止めるのをやめるかはユーザーが決める（$cache/disabled を作る）。"
+    "Antigravity（Gemini） の利用枠の残りが少ない（5h 91%）。Antigravity のワーカーは起動しない。リセット（5h: 05/18 04:33）を待つか、ほかの手段にするかをユーザーに聞く。止めるのをやめるかはユーザーが決める（agent-usage disable antigravity 5h）。"
 
 # 18
 new_env
-put_claude 93 10
+put_claude 96 10
 put_agy 0 0 0 0
 deny "18 Edit" "$(file_call Edit /r/a.txt)" "Claude の利用枠がほぼ尽きた"
 allow "18 handoff note" "$(file_call Write /r/.handoff/20261220-1500.md)"
@@ -429,7 +430,7 @@ deny "18 worktree create" "$(bash_call 'orca worktree create')" "Claude の利�
 allow "18 git push" "$(bash_call 'git push')"
 allow "18 git status" "$(bash_call 'git status')"
 check "18 reason" eq "$(reason "$(file_call Edit /r/a.txt)")" \
-    "Claude の利用枠がほぼ尽きた（5h 93%）。編集・コミット・新しい作業は止める。handoff スキルで引き継ぎメモ（.handoff/）を書き、push 済みかどうかとリセット（5h: Dec 20, 4:30pm (Asia/Tokyo)）をユーザーに伝えて区切る。再開はリセットの後。止めるのをやめるかはユーザーが決める（$cache/disabled を作る）。"
+    "Claude の利用枠がほぼ尽きた（5h 96%）。編集・コミット・新しい作業は止める。handoff スキルで引き継ぎメモ（.handoff/）を書き、push 済みかどうかとリセット（5h: Dec 20, 4:30pm (Asia/Tokyo)）をユーザーに伝えて区切る。再開はリセットの後。Antigravity のワーカーを Claude のモデル（claude-opus-5-5）で動かす手がある（枠は別、今 5h 0%・7d 0%）。止めるのをやめるかはユーザーが決める（agent-usage disable claude 5h）。"
 
 # 19
 allow "19 echo" "$(bash_call 'echo "git commit"')"
@@ -447,33 +448,33 @@ put_claude - 86
 put_agy 0 0 0 0
 check "20 only 7d" eq "$(reason "$agent_call" | sed 's/。.*//')" "Claude の利用枠の残りが少ない（7d 86%）"
 check "20 only 7d reset" has "$(reason "$agent_call")" "リセット（7d: Dec 27, 10am (Asia/Tokyo)）"
-put_claude 82 86
-check "20 both windows" has "$(reason "$agent_call")" "（5h 82%・7d 86%）"
+put_claude 92 86
+check "20 both windows" has "$(reason "$agent_call")" "（5h 92%・7d 86%）"
 check "20 both resets" has "$(reason "$agent_call")" "（5h: Dec 20, 4:30pm (Asia/Tokyo)、7d: Dec 27, 10am (Asia/Tokyo)）"
 put_claude 10 10
 jq -n --argjson now "$now" '{updated_at: $now,
-    gemini: {five_hour: {used_percentage: 99, resets_at: $now}, seven_day: {used_percentage: 86, resets_at: ($now + 3600)}}}' >"$agy_cache"
+    gemini: {five_hour: {used_percentage: 99, resets_at: $now}, seven_day: {used_percentage: 86, resets_at: ($now + 2 * 86400)}}}' >"$agy_cache"
 check "20 passed 5h reset leaves 7d" eq "$(reason "$(bash_call 'orca orchestration worker-start --agent antigravity')" | sed 's/。.*//')" \
     "Antigravity（Gemini） の利用枠の残りが少ない（7d 86%）"
 
 # 20a
 new_env
 put_claude 10 10
-put_agy 0 0 81 0
+put_agy 0 0 91 0
 deny "20a claude-gpt" "$(bash_call 'orca orchestration worker-start --agent antigravity --model claude-opus-5-5')" "Antigravity（Claude/GPT）"
 allow "20a gemini ok" "$(bash_call 'orca orchestration worker-start --agent antigravity --model gemini-4-neon')"
 allow "20a upper case" "$(bash_call 'orca orchestration worker-start --agent Antigravity --model Gemini-4-Neon')"
 
 # 20b
 new_env
-put_claude 93 10
+put_claude 96 10
 deny "20b quoted path" "$(bash_call 'git -C "/path/with spaces/repo" commit -m x')"
-put_claude 82 10
+put_claude 92 10
 deny "20b --agent inside a quoted value" "$(bash_call 'orca orchestration worker-start --spec "use --agent antigravity" --worktree current')"
 
 # 20c
 new_env
-put_claude 93 10
+put_claude 96 10
 put_agy 0 0 0 0
 allow "20c antigravity while Claude stops" "$(bash_call 'orca orchestration worker-start --agent antigravity --model gemini-4-neon')"
 
@@ -487,7 +488,7 @@ allow "21 unknown" "$agent_call"
 
 # 22
 new_env
-put_claude 93 99
+put_claude 96 99
 touch "$cache/disabled"
 allow "22 disabled file" "$(file_call Edit /r/a.txt)"
 rm -f "$cache/disabled"
@@ -502,7 +503,7 @@ allow "23 broken cache" "$(file_call Edit /r/a.txt)"
 
 # 24
 new_env
-put_claude 93 10
+put_claude 96 10
 check "24 deny output" eq "$(hook "$agent_call" | jq -c '.hookSpecificOutput | [.hookEventName, .permissionDecision]')" '["PreToolUse","deny"]'
 
 # 25
@@ -561,6 +562,227 @@ put_claude 10 10 400
 hook "$(bash_call 'git status')" >/dev/null
 sleep 1
 check "25c no CLI, no refresh" test ! -e "$claude_attempt"
+
+# ============ reset times, pace, disabled.json, agent-usage
+
+# 41: the elapsed time of 5h and the day of 7d
+new_env
+with_fake claude
+# parsed TEXT_5H TEXT_7D: refresh and print [resets_at - now, day], null for a missing key.
+parsed() {
+    claude_says "$(printf 'Current session: 16%% used%s\nCurrent week (all models): 3%% used%s\n' "$1" "$2")"
+    "$BASH" "$guard" refresh claude
+    cache_value "$claude_cache" "[(.five_hour.resets_at | if . == null then . else . - $now end), .seven_day.day]"
+}
+check "41 minutes" eq "$(parsed ' · 52m of 5h · resets x' ' · day 1 of 7 · resets y')" '[14880,1]'
+check "41 hours and minutes, day 7" eq "$(parsed ' · 3h 38m of 5h' ' · day 7 of 7')" '[4920,7]'
+check "41 hours only" eq "$(parsed ' · 4h of 5h · resets x' ' · resets y')" '[3600,null]'
+check "41 no time" eq "$(parsed ' · resets x' '')" '[null,null]'
+check "41 6h of 5h, day 9" eq "$(parsed ' · 6h of 5h' ' · day 9 of 7')" '[null,null]'
+check "41 day 0, no number" eq "$(parsed ' ·  of 5h' ' · day 0 of 7')" '[null,null]'
+check "41 just over 5h" eq "$(parsed ' · 5h 1m of 5h' ' · day 1 of 70')" '[null,null]'
+
+# put_times 5H 7D LEFT_5H DAY: a Claude cache with reset times; "-" leaves the time out.
+put_times() {
+    mkdir -p "$cache"
+    jq -n --argjson now "$now" --argjson f "$1" --argjson s "$2" --arg left "$3" --arg day "$4" '
+        {updated_at: $now,
+         five_hour: ({used_percentage: $f}
+                     + (if $left == "-" then {} else {resets_at: ($now + ($left | tonumber))} end)),
+         seven_day: ({used_percentage: $s}
+                     + (if $day == "-" then {} else {day: ($day | tonumber)} end))}' >"$claude_cache"
+}
+edit_call=$(file_call Edit /r/a.txt)
+
+# 42: a window that resets soon does not stop
+new_env
+put_times 0 99 - 7
+allow "42 7d day 7" "$edit_call"
+check "42 status" eq "$(guard_status | sed -n '1p;3p')" "claude: ok
+  7d: 99% · updated 0m ago · resets soon, use it up"
+put_times 0 99 - 6
+deny "42 7d day 6" "$edit_call" "7d 99%"
+put_times 99 0 1799 -
+allow "42 5h 1799s left" "$edit_call"
+put_times 99 0 1800 -
+deny "42 5h 1800s left" "$edit_call" "5h 99%"
+put_times 99 0 - -
+deny "42 unknown 5h time" "$edit_call" "5h 99%"
+put_times 0 99 - -
+deny "42 unknown 7d time" "$edit_call" "7d 99%"
+put_times 0 99 - 9
+deny "42 day out of range" "$edit_call" "7d 99%"
+put_times 96 99 - 7
+deny "42 7d used up, 5h stops" "$edit_call" "再開はリセットの後。7d はもうすぐリセットなので使い切ってよい。止めるのをやめるかはユーザーが決める（agent-usage disable claude 5h）。"
+put_times 96 10 - 7
+# shellcheck disable=SC2016 # expanded later by eval
+check "42 no use-up text for a low window" eval '! has "$(reason "$edit_call")" "使い切ってよい"'
+
+# put_agy_left 5H 7D LEFT_5H LEFT_7D: both Antigravity pools with reset times
+put_agy_left() {
+    mkdir -p "$cache"
+    jq -n --argjson now "$now" --argjson f "$1" --argjson s "$2" --argjson lf "$3" --argjson ls "$4" '
+        {five_hour: {used_percentage: $f, resets_at: ($now + $lf)},
+         seven_day: {used_percentage: $s, resets_at: ($now + $ls)}} as $g
+        | {updated_at: $now, gemini: $g, claude_gpt: $g}' >"$agy_cache"
+}
+gemini_call=$(bash_call 'orca orchestration worker-start --agent antigravity --model gemini-4-neon')
+cgpt_call=$(bash_call 'orca orchestration worker-start --agent antigravity --model claude-opus-5-5')
+
+# 43
+new_env
+put_agy_left 99 99 1799 86399
+allow "43 antigravity resets soon" "$gemini_call"
+put_agy_left 99 0 1800 86399
+deny "43 antigravity 5h 1800s" "$gemini_call" "5h 99%"
+put_agy_left 0 99 1799 86400
+deny "43 antigravity 7d one day left" "$gemini_call" "7d 99%"
+
+# 44: pace
+new_env
+put_times 92 60 - 3
+check "44 status" eq "$(guard_status | sed -n '3p')" "  7d: 60% · updated 0m ago · pace: runs out in ~2d, resets in ~4d"
+check "44 reason" eq "$(reason "$agent_call")" \
+    "Claude の利用枠の残りが少ない（5h 92%）。新しい作業（worktree、Claude のワーカー、サブエージェント）は始めない。今の作業を区切りまで進め、枠のリセット（不明）をユーザーに伝える。7d はこのペースだと約 2 日で尽きる見込み（リセットまで約 4 日）。止めるのをやめるかはユーザーが決める（agent-usage disable claude 5h）。"
+put_times 0 60 - 3
+allow "44 pace alone does not stop" "$agent_call"
+# pace_of 7D DAY: the pace part of the status line
+pace_of() {
+    put_times 0 "$1" - "$2"
+    guard_status | sed -n '3p' | sed 's/^.*updated 0m ago//'
+}
+check "44 under 10%" eq "$(pace_of 9.9 1)" ""
+check "44 10%, within the pace" eq "$(pace_of 10 1)" ""
+check "44 100%" eq "$(pace_of 100 3)" " · pace: runs out in ~0d, resets in ~4d"
+check "44 decimal" eq "$(pace_of 70 4)" " · pace: runs out in ~1.7d, resets in ~3d"
+check "44 equal after rounding" eq "$(pace_of 50.1 3.5)" ""
+check "44 use up" eq "$(pace_of 99 7)" " · resets soon, use it up"
+put_agy_left 0 50 3600 $((7 * 86400))
+# shellcheck disable=SC2016 # expanded later by eval
+check "44 nothing elapsed" eval '! has "$(guard_status)" "pace:"'
+put_times 0 60 - 3
+echo '{"claude":{"7d":true}}' >"$cache/disabled.json"
+check "44 off" eq "$(guard_status | sed -n '3p')" "  7d: 60% · updated 0m ago · off"
+
+# 45: disabled.json
+new_env
+put_times 0 99 - -
+put_agy_left 99 99 3600 $((2 * 86400))
+echo '{"claude":{"7d":true}}' >"$cache/disabled.json"
+allow "45 window off" "$edit_call"
+deny "45 antigravity stays on" "$gemini_call"
+put_times 96 99 - -
+deny "45 7d off, 5h stops" "$edit_call" "（5h 96%）"
+echo '{"claude":true}' >"$cache/disabled.json"
+allow "45 unit off" "$edit_call"
+echo '{"antigravity":true}' >"$cache/disabled.json"
+allow "45 gemini off" "$gemini_call"
+allow "45 claude-gpt off" "$cgpt_call"
+deny "45 claude stays on" "$edit_call"
+for broken in '{' '[]' '"true"' 'null' '{"claude":false}' '{"claude":1}' '{"claude":"yes"}' '{"claude":{"5h":"yes","7d":1}}'; do
+    printf '%s\n' "$broken" >"$cache/disabled.json"
+    deny "45 stays on with $broken" "$edit_call"
+    check "45 disable over $broken" eq "$("$BASH" "$guard" disable claude 7d)" "off: claude 7d"
+    printf '%s\n' "$broken" >"$cache/disabled.json"
+    check "45 enable over $broken" eq "$("$BASH" "$guard" enable claude 7d)" "off: none"
+done
+
+# 46: status with units off and no cache
+new_env
+mkdir -p "$cache"
+echo '{"claude":{"7d":true},"antigravity":true}' >"$cache/disabled.json"
+touch "$cache/disabled"
+check "46 status" eq "$(guard_status)" "claude: unknown
+  5h: unknown
+  7d: unknown · off
+antigravity-gemini: unknown
+  5h: unknown · off
+  7d: unknown · off
+antigravity-claude-gpt: unknown
+  5h: unknown · off
+  7d: unknown · off
+off: claude 7d, antigravity
+guard: disabled
+cache: $cache"
+
+# 47: agent-usage through links, one of them relative
+new_env
+mkdir -p "$HOME/bin"
+ln -s "$repo_root/bin/agent-usage" "$T/bin/agent-usage-target"
+ln -s ../../bin/agent-usage-target "$HOME/bin/agent-usage"
+usage_cmd() { "$BASH" "$HOME/bin/agent-usage" "$@"; }
+disabled_value() { cache_value "$cache/disabled.json" .; }
+check "47 status without arguments" eq "$(usage_cmd)" "$(guard_status)"
+check "47 status" eq "$(usage_cmd status)" "$(guard_status)"
+check "47 disable a window" eq "$(usage_cmd disable claude 7d)" "off: claude 7d"
+check "47 window value" eq "$(disabled_value)" '{"claude":{"7d":true}}'
+usage_cmd disable claude 5h >/dev/null
+check "47 both windows become the unit" eq "$(disabled_value)" '{"claude":true}'
+usage_cmd enable claude 5h >/dev/null
+check "47 opening a unit" eq "$(disabled_value)" '{"claude":{"7d":true}}'
+usage_cmd enable claude 7d >/dev/null
+check "47 empty file removed" test ! -e "$cache/disabled.json"
+check "47 disable a unit" eq "$(usage_cmd disable antigravity)" "off: antigravity"
+check "47 disable all" eq "$(usage_cmd disable all)" "off: claude, antigravity"
+check "47 disable all makes no disabled file" test ! -e "$cache/disabled"
+check "47 enable one unit after all" eq "$(usage_cmd enable claude)" "off: antigravity"
+usage_cmd enable all >/dev/null
+check "47 disable all 5h" eq "$(usage_cmd disable all 5h)" "off: claude 5h, antigravity 5h"
+usage_cmd disable all 7d >/dev/null
+check "47 enable all 5h" eq "$(usage_cmd enable all 5h)" "off: claude 7d, antigravity 7d"
+echo '{"claude":{"7d":true,"x":true},"other":true}' >"$cache/disabled.json"
+usage_cmd disable antigravity >/dev/null
+check "47 unknown keys dropped" eq "$(disabled_value)" '{"claude":{"7d":true},"antigravity":true}'
+touch "$cache/disabled"
+warning=$(usage_cmd enable all 7d 2>&1 >/dev/null)
+check "47 enable all 7d keeps disabled" test -e "$cache/disabled"
+check "47 enable all 7d warns" has "$warning" "still off"
+warning=$(usage_cmd enable claude 2>&1 >/dev/null)
+check "47 enable claude warns" has "$warning" "still off"
+check "47 enable all removes both" eq "$(usage_cmd enable all 2>&1)" "off: none"
+# shellcheck disable=SC2016 # expanded later by eval
+check "47 both files gone" eval '[ ! -e "$cache/disabled" ] && [ ! -e "$cache/disabled.json" ]'
+warning=$(USAGE_GUARD=off usage_cmd enable all 2>&1 >/dev/null)
+check "47 USAGE_GUARD=off warns" has "$warning" "still off"
+for args in 'disable' 'disable codex' 'disable claude 1h' 'enable claude 5h x' 'status x' 'refresh' 'bogus'; do
+    # shellcheck disable=SC2086 # split into arguments
+    out=$(usage_cmd $args 2>/dev/null)
+    check "47 exit 2: $args" eq "$?:$out" "2:"
+done
+out=$(usage_cmd disable claude "" 2>/dev/null)
+check "47 empty window" eq "$?:$out" "2:"
+out=$(usage_cmd --help)
+check "47 help" eq "$?:$(printf '%s' "$out" | head -n 1)" "0:usage: agent-usage [status]"
+
+# 48: the other Antigravity pool in Claude's reason
+new_env
+offer="Antigravity のワーカーを Claude のモデル（claude-opus-5-5）で動かす手がある"
+offered() { has "$(reason "$1")" "$offer"; }
+not_offered() { ! offered "$1"; }
+put_times 92 0 - -
+check "48 no Antigravity cache" not_offered "$agent_call"
+put_agy 0 0 0 50
+check "48 room left" has "$(reason "$agent_call")" "$offer（枠は別、今 5h 0%・7d 50%）。"
+put_times 96 0 - -
+check "48 Edit at stop" offered "$edit_call"
+put_agy 0 0 0 85
+check "48 little left" not_offered "$agent_call"
+echo '{"antigravity":true}' >"$cache/disabled.json"
+check "48 little left while off" not_offered "$agent_call"
+rm -f "$cache/disabled.json"
+put_agy_left 0 99 3600 3600
+check "48 resets soon" offered "$agent_call"
+put_agy 91 0 0 0
+check "48 not in the Gemini reason" not_offered "$gemini_call"
+
+# 49: the disable arguments in the reason
+new_env
+put_times 92 86 - -
+check "49 two Claude windows" has "$(reason "$agent_call")" "（agent-usage disable claude）。"
+put_agy_left 91 86 3600 $((2 * 86400))
+check "49 two Antigravity windows" has "$(reason "$gemini_call")" "（agent-usage disable antigravity）。"
+put_agy_left 0 86 3600 $((2 * 86400))
+check "49 one Antigravity window" has "$(reason "$gemini_call")" "（agent-usage disable antigravity 7d）。"
 
 # ============ setup-ai.sh
 

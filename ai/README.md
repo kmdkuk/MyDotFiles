@@ -41,15 +41,20 @@ Claude の 5 時間枠と 1 週間枠を使い切る前に、新しい作業や�
 
 | 段階 | 5h | 7d | 止めるもの |
 |---|---|---|---|
-| `ok` | 60% 未満 | 70% 未満 | なし |
-| `low` | 60% 以上 | 70% 以上 | なし（orca-task で並行を減らす） |
-| `no-new-work` | 80% 以上 | 85% 以上 | worktree の作成、ワーカーとサブエージェントの起動 |
-| `stop` | 92% 以上 | 95% 以上 | 上に加えて、編集とコミット（Claude だけ。`.handoff/` への書き込みは除く） |
+| `ok` | 75% 未満 | 70% 未満 | なし |
+| `low` | 75% 以上 | 70% 以上 | なし（orca-task で並行を減らす） |
+| `no-new-work` | 90% 以上 | 85% 以上 | worktree の作成、ワーカーとサブエージェントの起動 |
+| `stop` | 95% 以上 | 95% 以上 | 上に加えて、編集とコミット（Claude だけ。`.handoff/` への書き込みは除く） |
 
 - 値は `claude -p /usage`（モデルを呼ばない）と `agy usage --json` から取る。`/usage` の文章の形式は公開されていないので、変わると読めなくなる。そのときは `unknown` になり、止めない
 - キャッシュは `~/.cache/agent-usage/`。hook は 5 分より古いと裏で取り直し、15 分より古い値は `unknown` として扱う
-- 今の段階は `bash ~/.claude/usage-guard/usage-guard.sh status` で見る
-- 止めるのをやめるには `~/.cache/agent-usage/disabled` を作るか、`USAGE_GUARD=off` で Claude Code を起動する。判断はユーザーがする
+- リセットが近い枠は使い切る。5h は残り 30 分未満、7d は残り 24 時間未満の枠を段階の計算から外す（枠ごと）。残り時間は `/usage` の経過時間（`2h 41m of 5h`、`day 1 of 7`）と `agy` の `reset_time` から出す。読めなければ外さない
+- 7d は、これまでの平均の使い方でリセットより早く尽きる見込みなら、`status` と理由文で知らせる（使用率 10% 未満では出さない）。知らせるだけで、止める条件は増えない
+- Claude を止める理由文では、Antigravity の Claude/GPT 枠に余裕があれば、Antigravity のワーカーを Claude のモデルで動かす手を添える
+- 今の段階は `agent-usage status`（または `bash ~/.claude/usage-guard/usage-guard.sh status`）で見る。`~/bin/agent-usage` がない環境では `setup.sh` を流し直す
+- 枠ごとに止めるのをやめるには `agent-usage disable <claude|antigravity|all> [5h|7d]`、戻すには `agent-usage enable ...`。`~/.cache/agent-usage/disabled.json` に `{"claude": {"7d": true}, "antigravity": true}` の形で持つ。壊れた値は off とみなさない
+- 全体を off にするには `~/.cache/agent-usage/disabled` を作るか、`USAGE_GUARD=off` で Claude Code を起動する。`disabled` は `agent-usage enable all` で消える
+- 止めるのをやめるかの判断はユーザーがする
 - 止めるのは目安。`$(...)` や `bash -c` の中、`sed -i` での編集は見ない
 - Windows は対象外（hook をマージしない）
 - Orca の中のセッションには、Orca が `~/.claude/settings.json` を同期した後に入る

@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Show and switch the usage guard (ai/usage-guard/usage-guard.sh).
+# Runs on Linux and macOS (bash 3.2, BSD tools).
+
+usage() {
+    echo "usage: agent-usage [status]"
+    echo "       agent-usage disable|enable <claude|antigravity|all> [5h|7d]"
+}
+
+# ~/bin/agent-usage is a link into the repository. macOS has no "readlink -f".
+self=${BASH_SOURCE[0]}
+while [ -L "$self" ]; do
+    link=$(readlink "$self")
+    case "$link" in
+        /*) self=$link ;;
+        *) self=$(dirname "$self")/$link ;;
+    esac
+done
+guard=$(dirname "$self")/../ai/usage-guard/usage-guard.sh
+
+case "${1:-status}" in
+    status)
+        if [ $# -le 1 ]; then
+            exec "${BASH:-bash}" "$guard" status
+        fi
+        ;;
+    disable | enable)
+        exec "${BASH:-bash}" "$guard" "$@"
+        ;;
+    -h | --help)
+        usage
+        exit 0
+        ;;
+esac
+usage >&2
+exit 2
