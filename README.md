@@ -92,7 +92,11 @@ Total duration: 0.4139s
 macOS の制限でスクリプトにできないので、手で行うもの:
 
 - Karabiner-Elements: 案内に従って、ドライバ機能拡張、入力監視などを許可する
-- Raycast: 初回起動の案内を進め、必要ならアクセシビリティとログイン時の起動を許可する
+- Raycast: 初回起動の案内を進め、アクセシビリティとログイン時の起動を許可する
+- Raycast のウィンドウ操作: 設定の「Extensions」で「Window Management」の各コマンドの「Record Hotkey」に、次のキーを割り当てる（ホットキーは暗号化された DB に保存されるので、スクリプトからは書けない）
+  - `Ctrl+Option+H`: Left Half
+  - `Ctrl+Option+L`: Right Half
+  - `Ctrl+Option+K`: Maximize
 - Google 日本語入力: 「システム設定 > キーボード > 入力ソース」の「編集」から、日本語の「ひらがな (Google)」を追加する（macOS 15 ではスクリプトからの追加が効かない）。一覧に出てこないときは、ログインし直す。追加したら `scripts/setup-macos.sh` をもう一度実行する
 
 #### Intel Mac の brew
