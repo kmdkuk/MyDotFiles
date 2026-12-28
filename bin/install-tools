@@ -40,12 +40,67 @@ function install_ubuntu_packages() {
     unzip
 }
 
+# Print the path of brew, which may be installed but not on PATH yet
+function find_brew() {
+  local brew
+  for brew in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+    if [ -x "$brew" ]; then
+      echo "$brew"
+      return 0
+    fi
+  done
+  command -v brew
+}
+
+# The official installer rejects Intel Macs, so lay out /usr/local the way it
+# used to. Homebrew plans to stop running on Intel in or after September 2027.
+function install_homebrew_intel() {
+  local prefix=/usr/local
+  local dirs=() dir
+  for dir in bin etc include lib libexec sbin share var opt \
+    share/zsh share/zsh/site-functions var/homebrew var/homebrew/linked \
+    Cellar Caskroom Frameworks Homebrew; do
+    dirs+=("${prefix}/${dir}")
+  done
+  run_as_root mkdir -p "${dirs[@]}" &&
+    run_as_root chown "$(id -un):admin" "${dirs[@]}" &&
+    run_as_root chmod u+rwx,go-w "${dirs[@]}" || return 1
+
+  # A leftover of an interrupted clone would make git clone fail
+  if [ ! -d "${prefix}/Homebrew/.git" ]; then
+    git clone https://github.com/Homebrew/brew "${prefix}/Homebrew" || return 1
+  fi
+  ln -sfn ../Homebrew/bin/brew "${prefix}/bin/brew" &&
+    "${prefix}/bin/brew" update --force
+}
+
+function install_homebrew() {
+  if [ "$(uname -m)" = "x86_64" ]; then
+    install_homebrew_intel
+    return
+  fi
+  local script
+  # When piped, the installer cannot ask for a password; authenticate beforehand
+  sudo -v &&
+    script="$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" &&
+    /bin/bash -c "$script"
+}
+
+function install_brew_packages() {
+  local brew
+  if ! find_brew >/dev/null; then
+    echo "Install Homebrew..."
+    install_homebrew || return 1
+  fi
+  brew="$(find_brew)" || return 1
+  "$brew" bundle --global </dev/null
+}
+
 if is_ubuntu; then
   install_ubuntu_packages
 fi
 
-# macOS and Linux take the same path. Homebrew is not used: its installer
-# rejects Intel Macs.
+# macOS and Linux share the CLI tools
 if ! check_command aqua; then
   echo "aqua is not found. Install aqua..."
   # https://aquaproj.github.io/docs/products/aqua-installer#shell-script
@@ -69,4 +124,11 @@ fi
 if check_command cargo; then
   cargo install cargo-binstall
   cargo binstall -y --strategies crate-meta-data jj-cli
+fi
+
+# Last and optional, so that a failure of Homebrew never costs the CLI tools
+if [ "$(uname)" == 'Darwin' ]; then
+  if ! install_brew_packages; then
+    echo "WARNING: Homebrew or some of its packages failed. See the Mac section of README.md." >&2
+  fi
 fi

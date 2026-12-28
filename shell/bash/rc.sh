@@ -54,6 +54,8 @@ if ! shopt -oq posix; then
 fi
 
 if [ "$(uname)" == 'Darwin' ]; then
+    # Homebrew prefix: Apple Silicon, then Intel
+    load_completion /opt/homebrew/etc/profile.d/bash_completion.sh
     load_completion /usr/local/etc/profile.d/bash_completion.sh
     # Shipped with the git of the Command Line Tools
     load_completion /Library/Developer/CommandLineTools/usr/share/git-core/git-prompt.sh

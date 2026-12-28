@@ -61,7 +61,7 @@ if check-cmd batcat;then
     alias cat='batcat'
 fi
 
-# GNU sed on macOS, if installed by hand
+# GNU sed on macOS, if Homebrew could install it
 if check-cmd gsed; then
     alias sed='gsed'
 fi
