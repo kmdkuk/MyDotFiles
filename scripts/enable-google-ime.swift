@@ -26,23 +26,33 @@ guard FileManager.default.fileExists(atPath: app.path) else {
     print("skip: Google Japanese Input is not installed")
     exit(0)
 }
-TISRegisterInputSource(app as CFURL)
 
-// The input method itself has to be enabled before its modes
-let wanted = [googleBundle] + googleModes
-for id in wanted {
-    if let source = sources().first(where: { text($0, kTISPropertyInputSourceID) == id }) {
-        TISEnableInputSource(source)
+// The modes report themselves as enabled even when the input method is off, so check both
+func googleIsEnabled() -> Bool {
+    return ([googleBundle] + googleModes).allSatisfy { id in
+        sources().contains { text($0, kTISPropertyInputSourceID) == id && isEnabled($0) }
     }
 }
-RunLoop.current.run(until: Date().addingTimeInterval(2))
 
-// macOS may ignore the request and still return success. The modes report themselves as
-// enabled even then, so trust only the input method, and keep the built-in input until it is on.
-let enabled = wanted.allSatisfy { id in
-    sources().contains { text($0, kTISPropertyInputSourceID) == id && isEnabled($0) }
+// macOS asks the user about every request, even for a source that is already on. So ask only
+// when needed, one source at a time, and wait for the answer. The input method comes before its modes.
+if !googleIsEnabled() {
+    TISRegisterInputSource(app as CFURL)
+    print("Allow Google Japanese Input in the dialog of macOS (waiting up to 60 seconds)")
+    for id in [googleBundle] + googleModes {
+        guard let source = sources().first(where: { text($0, kTISPropertyInputSourceID) == id }),
+            !isEnabled(source)
+        else { continue }
+        TISEnableInputSource(source)
+        let deadline = Date().addingTimeInterval(60)
+        while !googleIsEnabled() && Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(1))
+        }
+    }
 }
-guard enabled else {
+
+// Keep the built-in input until Google is really on; otherwise no Japanese input would be left
+guard googleIsEnabled() else {
     print("ACTION NEEDED: add Google Japanese Input (Hiragana) in System Settings > Keyboard > Input Sources, then rerun scripts/setup-macos.sh to turn off the built-in Japanese input.")
     exit(1)
 }

@@ -97,7 +97,7 @@ macOS の制限でスクリプトにできないので、手で行うもの:
   - `Ctrl+Option+H`: Left Half
   - `Ctrl+Option+L`: Right Half
   - `Ctrl+Option+K`: Maximize
-- Google 日本語入力: 「システム設定 > キーボード > 入力ソース」の「編集」から、日本語の「ひらがな (Google)」を追加する（macOS 15 ではスクリプトからの追加が効かない）。一覧に出てこないときは、ログインし直す。追加したら `scripts/setup-macos.sh` をもう一度実行する
+- Google 日本語入力: 初回だけ、入力ソースを追加するかを macOS が確認するので許可する。有効にならないときは「システム設定 > キーボード > 入力ソース」の「編集」から、日本語の「ひらがな (Google)」を追加し、`scripts/setup-macos.sh` をもう一度実行する。一覧に出てこないときは、ログインし直す
 
 #### Intel Mac の brew
 
