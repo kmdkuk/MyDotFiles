@@ -61,6 +61,7 @@ if check-cmd batcat;then
     alias cat='batcat'
 fi
 
-if [ "$(uname)" == 'Darwin' ]; then
+# GNU sed on macOS, if Homebrew could install it
+if check-cmd gsed; then
     alias sed='gsed'
 fi

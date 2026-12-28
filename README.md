@@ -4,7 +4,9 @@
 
 一応そのまま、setup を流すことができるように公開しているが、セキュリティ的に自己責任・非推奨。
 
-Linux
+Linux / macOS
+
+macOS は先に [Mac の事前準備](#mac-の事前準備) を済ませる。
 
 ```bash
 $ curl -sSLf setup.kmdk.uk | bash
@@ -47,7 +49,7 @@ Total duration: 0.4139s
 - **bin**: 自作スクリプトやユーティリティツール。パスを通すことでコマンドとして更に使用できます。
 - **ai**: AI エージェント（Claude Code、Antigravity、Codex）に配るルール、スキル、権限の正本。詳しくは [ai/README.md](ai/README.md)。
 - **shell**: シェル（Bash/Zsh）の共通設定、エイリアス、関数定義など分散管理されたシェルスクリプト群。
-- **app**: アプリケーションごとの固有設定（例: `iterm2`）。Windows 用の設定とスクリプトは `windows/app` 内の各アプリフォルダに移動しました。
+- **app**: アプリケーションごとの固有設定（例: `iterm2`、`tabby`）。Windows 用の設定とスクリプトは `windows/app` 内の各アプリフォルダに移動しました。
 - **scripts**: このリポジトリ自体の管理やセットアップ、ベンチマークに使用するスクリプト（シェルスクリプト）。Windows 用管理スクリプトは `windows/scripts` に移動しました。
 - **windows**: Windows 環境固有の設定ファイル、アプリケーション設定・スクリプト(`app`)、管理スクリプト(`scripts`)。
 
@@ -68,7 +70,44 @@ Total duration: 0.4139s
 
 ### Mac
 
-- **brew**: 基本的なパッケージマネージャ。なるべくこれで完結させる。その他は今のところ考えていない。
+- **aqua**: CLI の基本的なパッケージマネージャ。Linux と同じ `aqua.yaml` を使う。
+- **brew**: aqua でまかないきれないもの（GUI アプリ、フォント、GNU ツール）。`home/.Brewfile` で管理する。
+- **手動インストール**: brew で入らなかったもの。`setup.sh` は brew の失敗では止まらず、警告だけを出す。足りないものは各公式サイトから入れる。
+
+#### Mac の事前準備
+
+- Command Line Tools（git とコンパイラ）を入れる: `xcode-select --install`
+- Apple Silicon では Rosetta 2 も入れる: `softwareupdate --install-rosetta`。aqua で入る `exa`、`hub`、`git-bump` に arm64 版がなく、Intel 版が入るため（`ls` は `exa` の別名なので、ないと `ls` も動かない）
+
+#### Mac の設定
+
+`setup.sh` が `scripts/setup-macos.sh` を呼び、次の設定をする。設定だけをやり直すときは、このスクリプトを単独で実行する。
+
+- Dock: 固定したアイコンと最近使ったアプリを消し、起動中のアプリだけにする。アイコンは最小サイズにし、使わないときは自動で隠す（画面の下端にポインタを置くと出る）。**あとから手で固定したアイコンも、次の実行で消える**
+- デスクトップ: アイコンとウィジェットを隠す（ファイルは消えず、Finder から開ける）
+- キーボード: `Ctrl+Space` の入力ソース切り替えを止め、Raycast の起動に使う
+- 入力ソース: Google 日本語入力が有効なら、標準の日本語入力を外す
+- Karabiner-Elements: `~/.config/karabiner` をこのリポジトリへのリンクにする（CapsLock を Ctrl に、左右の ⌘ の単独押しを英数・かなにする）。もとのディレクトリは `karabiner.backup-<日時>` に残る
+- Tabby: テーマを Iceberg に、フォントを HackGen Console NF にする（`app/tabby/config.yaml` の項目だけを上書きする）。Tabby の起動中は変更しない
+
+macOS の制限でスクリプトにできないので、手で行うもの:
+
+- Karabiner-Elements: 案内に従って、ドライバ機能拡張、入力監視などを許可する
+- Raycast: 初回起動の案内を進め、アクセシビリティとログイン時の起動を許可する
+- Raycast のウィンドウ操作: 設定の「Extensions」で「Window Management」の各コマンドの「Record Hotkey」に、次のキーを割り当てる（ホットキーは暗号化された DB に保存されるので、スクリプトからは書けない）
+  - `Ctrl+Option+H`: Left Half
+  - `Ctrl+Option+L`: Right Half
+  - `Ctrl+Option+K`: Maximize
+- VS Code: GitHub でログインして設定の同期をオンにする（拡張機能もここで入る）
+- Tailscale: 起動して、システム機能拡張と VPN 構成の追加を許可し、ログインする
+- Google 日本語入力: 初回だけ、入力ソースを追加するかを macOS が確認するので許可する。有効にならないときは「システム設定 > キーボード > 入力ソース」の「編集」から、日本語の「ひらがな (Google)」を追加し、`scripts/setup-macos.sh` をもう一度実行する。一覧に出てこないときは、ログインし直す
+
+#### Intel Mac の brew
+
+Homebrew の公式インストーラは Intel Mac を受け付けないので、`bin/install-tools` が `/usr/local/Homebrew` に git で取得して入れる。公式には案内されていない方法で、次の制約がある。
+
+- GNU ツール（bash、bash-completion、coreutils、gnu-sed）は Intel では入れない。bash と coreutils に Intel 用のビルド済みパッケージがなく、依存する gettext や openssl などのビルドに長くかかるため。bash は、`setup.sh` とは別に `./scripts/install-bash-macos.sh` で brew から入れる（ビルドに時間がかかる）。ログインシェルにするコマンドは、最後に表示される。ほかは、必要なら `brew install <名前>` を手動で実行する
+- [2027 年 9 月以降に、Intel Mac での動作自体が削除される予定](https://docs.brew.sh/Support-Tiers)。それ以降は brew の分を手動インストールに切り替える。CLI は aqua なので影響を受けない
 
 ### 手動インストールが必要なアプリ(Windows)
 

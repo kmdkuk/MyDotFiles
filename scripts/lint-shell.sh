@@ -20,7 +20,7 @@ for file in bin/*; do
         files+=("$file")
     fi
 done
-files+=(home/.bashrc)
+files+=(home/.bashrc home/.bash_profile)
 
 if ! command -v shellcheck >/dev/null 2>&1; then
     echo "lint-shell: shellcheck not found" >&2

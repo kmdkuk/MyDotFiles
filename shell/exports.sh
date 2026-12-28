@@ -9,6 +9,9 @@ export HISTIGNORE="history:ls:ll:la:stage0-kubectl*"
 export HISTSIZE=10000
 export HISTFILESIZE=10000
 
+# Homebrew on Apple Silicon. /usr/local/bin, used on Intel, is on PATH by default.
+if [ -d /opt/homebrew/bin ]; then export PATH="/opt/homebrew/bin:${PATH}"; fi
+
 # Go
 export GOPATH=${HOME}/go
 export PATH="/usr/local/go/bin:${PATH}"
@@ -24,7 +27,7 @@ export PATH="${HOME}/.local/bin:${PATH}"
 export PATH="${KREW_ROOT:-$HOME/.krew}/bin:$PATH"
 export PATH="${HOME}/bin:${PATH}"
 
-# Aqua
+# Aqua (ahead of Homebrew)
 export PATH="${AQUA_ROOT_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/aquaproj-aqua}/bin:$PATH"
 export AQUA_GLOBAL_CONFIG=${XDG_CONFIG_HOME:-$HOME/.config}/aquaproj-aqua/aqua.yaml
 

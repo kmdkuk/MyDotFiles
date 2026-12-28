@@ -40,41 +40,100 @@ function install_ubuntu_packages() {
     unzip
 }
 
+# Print the path of brew, which may be installed but not on PATH yet
+function find_brew() {
+  local brew
+  for brew in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+    if [ -x "$brew" ]; then
+      echo "$brew"
+      return 0
+    fi
+  done
+  command -v brew
+}
 
+# The official installer rejects Intel Macs, so lay out /usr/local the way it
+# used to. Homebrew plans to stop running on Intel in or after September 2027.
+function install_homebrew_intel() {
+  local prefix=/usr/local
+  local dirs=() dir
+  for dir in bin etc include lib libexec sbin share var opt \
+    share/zsh share/zsh/site-functions var/homebrew var/homebrew/linked \
+    Cellar Caskroom Frameworks Homebrew; do
+    dirs+=("${prefix}/${dir}")
+  done
+  run_as_root mkdir -p "${dirs[@]}" &&
+    run_as_root chown "$(id -un):admin" "${dirs[@]}" &&
+    run_as_root chmod u+rwx,go-w "${dirs[@]}" || return 1
+
+  # Not git clone, so that a rerun recovers from an interrupted download
+  local repo="${prefix}/Homebrew"
+  git -C "$repo" init -q &&
+    git -C "$repo" config remote.origin.url https://github.com/Homebrew/brew &&
+    git -C "$repo" config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*' &&
+    git -C "$repo" fetch --force --tags origin &&
+    git -C "$repo" remote set-head origin --auto &&
+    git -C "$repo" reset --hard origin/HEAD || return 1
+  ln -sfn ../Homebrew/bin/brew "${prefix}/bin/brew" &&
+    "${prefix}/bin/brew" update --force
+}
+
+function install_homebrew() {
+  if [ "$(uname -m)" = "x86_64" ]; then
+    install_homebrew_intel
+    return
+  fi
+  local script
+  # When piped, the installer cannot ask for a password; authenticate beforehand
+  sudo -v &&
+    script="$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" &&
+    NONINTERACTIVE=1 /bin/bash -c "$script" </dev/null
+}
+
+function install_brew_packages() {
+  local brew
+  if ! find_brew >/dev/null; then
+    echo "Install Homebrew..."
+    install_homebrew || return 1
+  fi
+  brew="$(find_brew)" || return 1
+  # Verbose, since builds from source on Intel are long and otherwise silent
+  "$brew" bundle --global --verbose </dev/null
+}
+
+if is_ubuntu; then
+  install_ubuntu_packages
+fi
+
+# macOS and Linux share the CLI tools
+if ! check_command aqua; then
+  echo "aqua is not found. Install aqua..."
+  # https://aquaproj.github.io/docs/products/aqua-installer#shell-script
+  tmpdir="$(mktemp -d)"
+  trap 'rm -rf "$tmpdir"' EXIT
+  curl -sSfL -o "${tmpdir}/aqua-installer" https://raw.githubusercontent.com/aquaproj/aqua-installer/966f80266c2191b1b85ff936343ebb7b6d5b9ac1/aqua-installer # v4.2.1
+  chmod +x "${tmpdir}/aqua-installer"
+  "${tmpdir}/aqua-installer"
+  rm -rf "$tmpdir"
+  trap - EXIT
+fi
+export PATH="${AQUA_ROOT_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/aquaproj-aqua}/bin:$PATH"
+export AQUA_GLOBAL_CONFIG=${XDG_CONFIG_HOME:-$HOME/.config}/aquaproj-aqua/aqua.yaml
+echo "Install tools by aqua..."
+aqua i -l -a
+# setup.sh may run from a pipe, so nothing below may prompt on stdin
+export PATH="$HOME/.cargo/bin:$PATH"
+if ! check_command rustc; then
+  rustup-init -y
+fi
+if check_command cargo; then
+  cargo install cargo-binstall
+  cargo binstall -y --strategies crate-meta-data jj-cli
+fi
+
+# Last and optional, so that a failure of Homebrew never costs the CLI tools
 if [ "$(uname)" == 'Darwin' ]; then
-  if [ -z "$(command -v brew)" ]; then
-    : "--- Install Homebrew is Start! ---"
-    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-    : "--- Install Homebrew is Done!  ---"
-  fi
-  brew bundle --global || true
-elif [ "$(uname -s)" == 'Linux' ]; then
-  if is_ubuntu; then
-    install_ubuntu_packages
-  fi
-
-  # Managed by brew on macOS
-  # Managed by aqua
-  if ! check_command aqua; then
-    echo "aqua is not found. Install aqua..."
-    # https://aquaproj.github.io/docs/products/aqua-installer#shell-script
-    tmpdir="$(mktemp -d)"
-    trap 'rm -rf "$tmpdir"' EXIT
-    curl -sSfL -o "${tmpdir}/aqua-installer" https://raw.githubusercontent.com/aquaproj/aqua-installer/966f80266c2191b1b85ff936343ebb7b6d5b9ac1/aqua-installer # v4.2.1
-    chmod +x "${tmpdir}/aqua-installer"
-    "${tmpdir}/aqua-installer"
-    rm -rf "$tmpdir"
-    trap - EXIT
-  fi
-  export PATH="${AQUA_ROOT_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/aquaproj-aqua}/bin:$PATH"
-  export AQUA_GLOBAL_CONFIG=${XDG_CONFIG_HOME:-$HOME/.config}/aquaproj-aqua/aqua.yaml
-  echo "Install tools by aqua..."
-  aqua i -l -a
-  if ! check_command rustc; then
-    rustup-init
-  fi
-  if check_command cargo; then
-    cargo install cargo-binstall
-    cargo binstall --strategies crate-meta-data jj-cli
+  if ! install_brew_packages; then
+    echo "WARNING: Homebrew or some of its packages failed. See the Mac section of README.md." >&2
   fi
 fi
