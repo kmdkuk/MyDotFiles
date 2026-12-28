@@ -21,6 +21,8 @@ cask "obsidian"
 cask "raycast"
 cask "spotify"
 cask "steam"
+# The full name, since plain "orca" is another app
+cask "stablyai/orca/orca"
 cask "tabby"
 cask "tailscale-app"
 cask "tripmode"
