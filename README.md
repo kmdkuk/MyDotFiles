@@ -83,7 +83,7 @@ Total duration: 0.4139s
 
 Homebrew の公式インストーラは Intel Mac を受け付けないので、`bin/install-tools` が `/usr/local/Homebrew` に git で取得して入れる。公式には案内されていない方法で、次の制約がある。
 
-- ビルド済みパッケージの新規作成が終わっているため、bash や coreutils などはソースからのビルドになり、時間がかかることがある
+- bash と coreutils は Intel 用のビルド済みパッケージがなく、依存する gettext や openssl などのビルドに長くかかるので、Intel では入れない。必要なら `brew install bash coreutils` を手動で実行する
 - [2027 年 9 月以降に、Intel Mac での動作自体が削除される予定](https://docs.brew.sh/Support-Tiers)。それ以降は brew の分を手動インストールに切り替える。CLI は aqua なので影響を受けない
 
 ### 手動インストールが必要なアプリ(Windows)

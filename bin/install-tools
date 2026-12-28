@@ -97,7 +97,8 @@ function install_brew_packages() {
     install_homebrew || return 1
   fi
   brew="$(find_brew)" || return 1
-  "$brew" bundle --global </dev/null
+  # Verbose, since builds from source on Intel are long and otherwise silent
+  "$brew" bundle --global --verbose </dev/null
 }
 
 if is_ubuntu; then

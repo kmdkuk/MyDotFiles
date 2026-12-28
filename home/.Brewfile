@@ -1,9 +1,13 @@
 # CLI tools are managed by aqua (.config/aquaproj-aqua/aqua.yaml).
 # Only what aqua cannot install goes here.
-brew "bash"
 brew "bash-completion@2"
-brew "coreutils"
 brew "gnu-sed"
+# No Intel bottles: these would build gettext, cmake and openssl from source,
+# and brew installs formulae before casks, so the apps would wait for hours.
+if Hardware::CPU.arm?
+  brew "bash"
+  brew "coreutils"
+end
 cask "1password"
 cask "discord"
 cask "docker-desktop"
