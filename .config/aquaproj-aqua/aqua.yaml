@@ -19,6 +19,8 @@ packages:
   - name: solidiquis/erdtree@v3.1.2
   - name: koalaman/shellcheck@v0.12.0
   - name: jqlang/jq@jq-1.8.2
+  - name: mikefarah/yq@v4.55.1
+  - name: kubernetes-sigs/kind@v0.33.0
   - name: nodejs/node@v26.15.1
   - name: rust-lang/rustup@1.28.2
   - name: anthropics/claude-code@v2.1.358

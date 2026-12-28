@@ -40,41 +40,32 @@ function install_ubuntu_packages() {
     unzip
 }
 
+if is_ubuntu; then
+  install_ubuntu_packages
+fi
 
-if [ "$(uname)" == 'Darwin' ]; then
-  if [ -z "$(command -v brew)" ]; then
-    : "--- Install Homebrew is Start! ---"
-    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-    : "--- Install Homebrew is Done!  ---"
-  fi
-  brew bundle --global || true
-elif [ "$(uname -s)" == 'Linux' ]; then
-  if is_ubuntu; then
-    install_ubuntu_packages
-  fi
-
-  # Managed by brew on macOS
-  # Managed by aqua
-  if ! check_command aqua; then
-    echo "aqua is not found. Install aqua..."
-    # https://aquaproj.github.io/docs/products/aqua-installer#shell-script
-    tmpdir="$(mktemp -d)"
-    trap 'rm -rf "$tmpdir"' EXIT
-    curl -sSfL -o "${tmpdir}/aqua-installer" https://raw.githubusercontent.com/aquaproj/aqua-installer/966f80266c2191b1b85ff936343ebb7b6d5b9ac1/aqua-installer # v4.2.1
-    chmod +x "${tmpdir}/aqua-installer"
-    "${tmpdir}/aqua-installer"
-    rm -rf "$tmpdir"
-    trap - EXIT
-  fi
-  export PATH="${AQUA_ROOT_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/aquaproj-aqua}/bin:$PATH"
-  export AQUA_GLOBAL_CONFIG=${XDG_CONFIG_HOME:-$HOME/.config}/aquaproj-aqua/aqua.yaml
-  echo "Install tools by aqua..."
-  aqua i -l -a
-  if ! check_command rustc; then
-    rustup-init
-  fi
-  if check_command cargo; then
-    cargo install cargo-binstall
-    cargo binstall --strategies crate-meta-data jj-cli
-  fi
+# macOS and Linux take the same path. Homebrew is not used: its installer
+# rejects Intel Macs.
+if ! check_command aqua; then
+  echo "aqua is not found. Install aqua..."
+  # https://aquaproj.github.io/docs/products/aqua-installer#shell-script
+  tmpdir="$(mktemp -d)"
+  trap 'rm -rf "$tmpdir"' EXIT
+  curl -sSfL -o "${tmpdir}/aqua-installer" https://raw.githubusercontent.com/aquaproj/aqua-installer/966f80266c2191b1b85ff936343ebb7b6d5b9ac1/aqua-installer # v4.2.1
+  chmod +x "${tmpdir}/aqua-installer"
+  "${tmpdir}/aqua-installer"
+  rm -rf "$tmpdir"
+  trap - EXIT
+fi
+export PATH="${AQUA_ROOT_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/aquaproj-aqua}/bin:$PATH"
+export AQUA_GLOBAL_CONFIG=${XDG_CONFIG_HOME:-$HOME/.config}/aquaproj-aqua/aqua.yaml
+echo "Install tools by aqua..."
+aqua i -l -a
+if ! check_command rustc; then
+  # setup.sh may run from a pipe, so do not prompt on stdin
+  rustup-init -y
+fi
+if check_command cargo; then
+  cargo install cargo-binstall
+  cargo binstall --strategies crate-meta-data jj-cli
 fi
