@@ -13,10 +13,14 @@ set -g fish_user_paths /usr/local/sbin $fish_user_paths
 if [ (uname) = Darwin ]
     # OSX
     echo "Welcome OSX"
-    source /usr/local/opt/asdf/asdf.fish
+    if test -f /usr/local/opt/asdf/asdf.fish
+        source /usr/local/opt/asdf/asdf.fish
+    end
 
     # ruby入れる時にbrew でいれたopensslを使ってもらうoption
-    set -x RUBY_CONFIGURE_OPTS "--with-openssl-dir="(brew --prefix openssl)
+    if type -q brew
+        set -x RUBY_CONFIGURE_OPTS "--with-openssl-dir="(brew --prefix openssl)
+    end
 else if [ (expr substr (uname -s) 1 5) = Linux ]
     # Linux
     echo "Welcome Linux"

@@ -61,11 +61,12 @@ export PATH="${AQUA_ROOT_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/aquaproj-aqua
 export AQUA_GLOBAL_CONFIG=${XDG_CONFIG_HOME:-$HOME/.config}/aquaproj-aqua/aqua.yaml
 echo "Install tools by aqua..."
 aqua i -l -a
+# setup.sh may run from a pipe, so nothing below may prompt on stdin
+export PATH="$HOME/.cargo/bin:$PATH"
 if ! check_command rustc; then
-  # setup.sh may run from a pipe, so do not prompt on stdin
   rustup-init -y
 fi
 if check_command cargo; then
   cargo install cargo-binstall
-  cargo binstall --strategies crate-meta-data jj-cli
+  cargo binstall -y --strategies crate-meta-data jj-cli
 fi
