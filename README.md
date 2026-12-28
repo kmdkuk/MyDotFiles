@@ -71,7 +71,7 @@ Total duration: 0.4139s
 ### Mac
 
 - **aqua**: CLI の基本的なパッケージマネージャ。Linux と同じ `aqua.yaml` を使う。
-- **brew**: aqua でまかないきれないもの（GUI アプリ、フォント、GNU ツール、VS Code の拡張機能）。`home/.Brewfile` で管理する。
+- **brew**: aqua でまかないきれないもの（GUI アプリ、フォント、GNU ツール）。`home/.Brewfile` で管理する。
 - **手動インストール**: brew で入らなかったもの。`setup.sh` は brew の失敗では止まらず、警告だけを出す。足りないものは各公式サイトから入れる。
 
 #### Mac の事前準備
@@ -98,6 +98,7 @@ macOS の制限でスクリプトにできないので、手で行うもの:
   - `Ctrl+Option+H`: Left Half
   - `Ctrl+Option+L`: Right Half
   - `Ctrl+Option+K`: Maximize
+- VS Code: GitHub でログインして設定の同期をオンにする（拡張機能もここで入る）
 - Tailscale: 起動して、システム機能拡張と VPN 構成の追加を許可し、ログインする
 - Google 日本語入力: 初回だけ、入力ソースを追加するかを macOS が確認するので許可する。有効にならないときは「システム設定 > キーボード > 入力ソース」の「編集」から、日本語の「ひらがな (Google)」を追加し、`scripts/setup-macos.sh` をもう一度実行する。一覧に出てこないときは、ログインし直す
 
