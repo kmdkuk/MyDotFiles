@@ -66,10 +66,14 @@ function install_homebrew_intel() {
     run_as_root chown "$(id -un):admin" "${dirs[@]}" &&
     run_as_root chmod u+rwx,go-w "${dirs[@]}" || return 1
 
-  # A leftover of an interrupted clone would make git clone fail
-  if [ ! -d "${prefix}/Homebrew/.git" ]; then
-    git clone https://github.com/Homebrew/brew "${prefix}/Homebrew" || return 1
-  fi
+  # Not git clone, so that a rerun recovers from an interrupted download
+  local repo="${prefix}/Homebrew"
+  git -C "$repo" init -q &&
+    git -C "$repo" config remote.origin.url https://github.com/Homebrew/brew &&
+    git -C "$repo" config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*' &&
+    git -C "$repo" fetch --force --tags origin &&
+    git -C "$repo" remote set-head origin --auto &&
+    git -C "$repo" reset --hard origin/HEAD || return 1
   ln -sfn ../Homebrew/bin/brew "${prefix}/bin/brew" &&
     "${prefix}/bin/brew" update --force
 }
@@ -83,7 +87,7 @@ function install_homebrew() {
   # When piped, the installer cannot ask for a password; authenticate beforehand
   sudo -v &&
     script="$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" &&
-    /bin/bash -c "$script"
+    NONINTERACTIVE=1 /bin/bash -c "$script" </dev/null
 }
 
 function install_brew_packages() {
