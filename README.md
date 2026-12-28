@@ -49,7 +49,7 @@ Total duration: 0.4139s
 - **bin**: 自作スクリプトやユーティリティツール。パスを通すことでコマンドとして更に使用できます。
 - **ai**: AI エージェント（Claude Code、Antigravity、Codex）に配るルール、スキル、権限の正本。詳しくは [ai/README.md](ai/README.md)。
 - **shell**: シェル（Bash/Zsh）の共通設定、エイリアス、関数定義など分散管理されたシェルスクリプト群。
-- **app**: アプリケーションごとの固有設定（例: `iterm2`）。Windows 用の設定とスクリプトは `windows/app` 内の各アプリフォルダに移動しました。
+- **app**: アプリケーションごとの固有設定（例: `iterm2`、`tabby`）。Windows 用の設定とスクリプトは `windows/app` 内の各アプリフォルダに移動しました。
 - **scripts**: このリポジトリ自体の管理やセットアップ、ベンチマークに使用するスクリプト（シェルスクリプト）。Windows 用管理スクリプトは `windows/scripts` に移動しました。
 - **windows**: Windows 環境固有の設定ファイル、アプリケーション設定・スクリプト(`app`)、管理スクリプト(`scripts`)。
 
@@ -88,6 +88,7 @@ Total duration: 0.4139s
 - キーボード: `Ctrl+Space` の入力ソース切り替えを止め、Raycast の起動に使う
 - 入力ソース: Google 日本語入力が有効なら、標準の日本語入力を外す
 - Karabiner-Elements: `~/.config/karabiner` をこのリポジトリへのリンクにする（CapsLock を Ctrl に、左右の ⌘ の単独押しを英数・かなにする）。もとのディレクトリは `karabiner.backup-<日時>` に残る
+- Tabby: テーマを Iceberg に、フォントを HackGen Console NF にする（`app/tabby/config.yaml` の項目だけを上書きする）。Tabby の起動中は変更しない
 
 macOS の制限でスクリプトにできないので、手で行うもの:
 
@@ -97,6 +98,7 @@ macOS の制限でスクリプトにできないので、手で行うもの:
   - `Ctrl+Option+H`: Left Half
   - `Ctrl+Option+L`: Right Half
   - `Ctrl+Option+K`: Maximize
+- Tailscale: 起動して、システム機能拡張と VPN 構成の追加を許可し、ログインする
 - Google 日本語入力: 初回だけ、入力ソースを追加するかを macOS が確認するので許可する。有効にならないときは「システム設定 > キーボード > 入力ソース」の「編集」から、日本語の「ひらがな (Google)」を追加し、`scripts/setup-macos.sh` をもう一度実行する。一覧に出てこないときは、ログインし直す
 
 #### Intel Mac の brew

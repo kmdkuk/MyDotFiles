@@ -3,6 +3,9 @@
 set -eu
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
+# yq comes from aqua, which may not be on PATH yet in the first run of setup.sh
+export PATH="${PATH}:${AQUA_ROOT_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/aquaproj-aqua}/bin"
+export AQUA_GLOBAL_CONFIG="${AQUA_GLOBAL_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/aquaproj-aqua/aqua.yaml}"
 changed=0
 
 # set_default <domain> <key> <type> <value> <value as printed by "defaults read">
@@ -84,4 +87,24 @@ if [ -d "/Library/Input Methods/GoogleJapaneseInput.app" ]; then
     swift "${root}/scripts/enable-google-ime.swift" || true
 else
     echo "skip: Google Japanese Input is not installed"
+fi
+
+echo "Tabby: set the Iceberg theme and the font"
+tabby_config="${HOME}/Library/Application Support/tabby/config.yaml"
+if ! command -v yq >/dev/null 2>&1; then
+    echo "skip: yq is not installed"
+elif [ -d /Applications/Tabby.app ]; then
+    mkdir -p "$(dirname "$tabby_config")"
+    [ -e "$tabby_config" ] || (umask 077 && echo '{}' >"$tabby_config")
+    merged="$(yq eval-all '. as $item ireduce ({}; . * $item) | ... comments=""' \
+        "$tabby_config" "${root}/app/tabby/config.yaml")"
+    # Compare the values, since Tabby formats the file in its own way
+    if [ "$(printf '%s\n' "$merged" | yq -o=json 'sort_keys(..)')" = "$(yq -o=json 'sort_keys(..)' "$tabby_config")" ]; then
+        echo "OK: already set"
+    elif pgrep -x Tabby >/dev/null; then
+        # Tabby would overwrite the file with the settings it holds
+        echo "ACTION NEEDED: quit Tabby, then rerun scripts/setup-macos.sh"
+    else
+        printf '%s\n' "$merged" >"$tabby_config"
+    fi
 fi
