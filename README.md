@@ -79,6 +79,22 @@ Total duration: 0.4139s
 - Command Line Tools（git とコンパイラ）を入れる: `xcode-select --install`
 - Apple Silicon では Rosetta 2 も入れる: `softwareupdate --install-rosetta`。aqua で入る `exa`、`hub`、`git-bump` に arm64 版がなく、Intel 版が入るため（`ls` は `exa` の別名なので、ないと `ls` も動かない）
 
+#### Mac の設定
+
+`setup.sh` が `scripts/setup-macos.sh` を呼び、次の設定をする。設定だけをやり直すときは、このスクリプトを単独で実行する。
+
+- Dock: 固定したアイコンと最近使ったアプリを消し、起動中のアプリだけにする。**あとから手で固定したアイコンも、次の実行で消える**
+- デスクトップ: アイコンとウィジェットを隠す（ファイルは消えず、Finder から開ける）
+- キーボード: `Ctrl+Space` の入力ソース切り替えを止め、Raycast の起動に使う
+- 入力ソース: Google 日本語入力が有効なら、標準の日本語入力を外す
+- Karabiner-Elements: `~/.config/karabiner` をこのリポジトリへのリンクにする（CapsLock を Ctrl に、左右の ⌘ の単独押しを英数・かなにする）。もとのディレクトリは `karabiner.backup-<日時>` に残る
+
+macOS の制限でスクリプトにできないので、手で行うもの:
+
+- Karabiner-Elements: 案内に従って、ドライバ機能拡張、入力監視などを許可する
+- Raycast: 初回起動の案内を進め、必要ならアクセシビリティとログイン時の起動を許可する
+- Google 日本語入力: 「システム設定 > キーボード > 入力ソース」の「編集」から、日本語の「ひらがな (Google)」を追加する（macOS 15 ではスクリプトからの追加が効かない）。一覧に出てこないときは、ログインし直す。追加したら `scripts/setup-macos.sh` をもう一度実行する
+
 #### Intel Mac の brew
 
 Homebrew の公式インストーラは Intel Mac を受け付けないので、`bin/install-tools` が `/usr/local/Homebrew` に git で取得して入れる。公式には案内されていない方法で、次の制約がある。

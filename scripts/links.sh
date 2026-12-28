@@ -52,6 +52,8 @@ DOTFILES_LINKS=(
 # macOS-only links (applied when uname == Darwin)
 DOTFILES_LINKS_DARWIN=(
     "home/.Brewfile:.Brewfile"
+    # The directory, since Karabiner does not reload a linked karabiner.json
+    ".config/karabiner:.config/karabiner"
     "home/.tmux/osx.tmux.conf:.tmux/local.tmux.conf"
     ".config/git/osx.config:.config/git/local.config"
 )
