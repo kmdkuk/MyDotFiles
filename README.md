@@ -100,6 +100,9 @@ macOS の制限でスクリプトにできないので、手で行うもの:
   - `Ctrl+Option+K`: Maximize
 - VS Code: GitHub でログインして設定の同期をオンにする（拡張機能もここで入る）
 - Tailscale: 起動して、システム機能拡張と VPN 構成の追加を許可し、ログインする
+- Orca: 別のマシンの Orca に Tailscale 経由でつなぐときは、両方を同じ tailnet に入れて、一度だけペアリングする
+  - つなぎ先: Settings > Remote Orca Servers の「Share this computer」で「Another device」と Tailscale のアドレス（`100.` で始まる）を選び、リンクを作る
+  - この Mac: 同じ画面の「Add server」にリンクを貼る。リンクはパスワードと同じ扱いで、リポジトリに書かない
 - Google 日本語入力: 初回だけ、入力ソースを追加するかを macOS が確認するので許可する。有効にならないときは「システム設定 > キーボード > 入力ソース」の「編集」から、日本語の「ひらがな (Google)」を追加し、`scripts/setup-macos.sh` をもう一度実行する。一覧に出てこないときは、ログインし直す
 
 #### Intel Mac の brew
