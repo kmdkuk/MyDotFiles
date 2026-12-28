@@ -17,6 +17,10 @@ function add-link() {
         exit 1
     fi
     mkdir -p "$(dirname "${HOME}/${2}")"
+    # ln would create the link inside an existing directory, so move it aside
+    if [ -d "${HOME}/${2}" ] && [ ! -L "${HOME}/${2}" ]; then
+        mv "${HOME}/${2}" "${HOME}/${2}.backup-$(date +%Y%m%d%H%M%S)"
+    fi
     ln -sfn "${dotfiles_home}/${1}" "${HOME}/${2}"
 }
 
@@ -41,9 +45,7 @@ add-links "${DOTFILES_LINKS[@]}"
 if [ "$(uname)" == 'Darwin' ]; then
     : "macOS"
     add-links "${DOTFILES_LINKS_DARWIN[@]}"
-    # set defaults
-    defaults write com.apple.finder CreateDesktop -boolean false
-    killAll Finder
+    bash "${dotfiles_home}/scripts/setup-macos.sh"
 fi
 if [ "$(uname -s)" == 'Linux' ]; then
     : "Linux"
@@ -81,3 +83,8 @@ fi
 
 : "apply what needed jq, which install-tools may have just installed"
 bash "${dotfiles_home}/scripts/setup-ai.sh"
+
+if [ "$(uname)" == 'Darwin' ]; then
+    : "apply what needed the apps that install-tools may have just installed"
+    bash "${dotfiles_home}/scripts/setup-macos.sh"
+fi
