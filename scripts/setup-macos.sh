@@ -30,10 +30,14 @@ function restart_if_changed() {
     changed=0
 }
 
-echo "Dock: show only running apps"
+echo "Dock: show only running apps, in the smallest size, and hide it when unused"
 clear_array com.apple.dock persistent-apps
 clear_array com.apple.dock persistent-others
 set_default com.apple.dock show-recents -bool false 0
+# 16 is the smallest size that System Settings offers
+set_default com.apple.dock tilesize -int 16 16
+set_default com.apple.dock magnification -bool false 0
+set_default com.apple.dock autohide -bool true 1
 restart_if_changed Dock
 
 echo "Desktop: hide icons and widgets"
