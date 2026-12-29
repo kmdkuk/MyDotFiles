@@ -25,6 +25,6 @@ packages:
   - name: rust-lang/rustup@1.28.2
   - name: anthropics/claude-code@v2.1.358
   - name: openai/codex@rust-v0.180.0
-  - name: jetify-com/devbox@0.23.2
+  - name: jetify-com/devbox@0.23.3
   - name: aws/aws-cli@2.44.9
   - name: google-antigravity/antigravity-cli@1.6.5
