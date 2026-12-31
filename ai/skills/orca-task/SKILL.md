@@ -20,7 +20,8 @@ description: タスク（Issue など）を Orca の worktree に渡し、そこ
 詳細は必要になったときに読む:
 
 - [references/dispatch.md](references/dispatch.md): メインの振り分け（worktree の作成コマンド、担当者の effort の選び方）
-- [references/workers.md](references/workers.md): ワーカーの起動コマンド、実装者とレビュー担当のモデル、依頼文の中身、閉じ方、外れたときの上げ方
+- [references/workers.md](references/workers.md): ワーカーの起動コマンド、実装者とレビュー担当のモデル、依頼文の中身、閉じ方
+- [references/escalation.md](references/escalation.md): 実装者が打ち切りになったとき、設定が外れたときの上げ方
 - [references/pitfalls.md](references/pitfalls.md): つまずきやすいところ（Plan Mode、許可の画面、worktree での検証、rebase の衝突など）
 - [references/usage.md](references/usage.md): 利用枠の段階ごとの扱い
 - [references/takeover.md](references/takeover.md): PR ができた後のタスクを渡す・受け取るとき
@@ -52,7 +53,7 @@ worktree・ワーカー・サブエージェントを作る前と、マージの
 - スキル化の候補に気づいたら `.orca-task/skill-candidates.md` にメモする（書式と使い方は wrap-up スキルの「スキル化の候補」）
 - ワーカーが終わるたびに `git status` で、頼んでいないファイルの変更がないか確かめる
 - 状態を読むだけのコマンドは 1 回の呼び出しにまとめる（例: `git status --short && git diff --stat && git log --oneline origin/<デフォルトブランチ>..HEAD`）。読んだ結果に基づいて動くコマンド（push、ワーカーの起動、検証、コミット、マージ）は、同じ回に並べず、結果を読んでから別の回で送る。まとめると、`fetch` の結果を見る前に push する、`status` が `no-new-work` なのにワーカーを起動する、編集前のコードで検証が走る、といった事故になる
-- effort とモデルは結果が外れたときだけ上げる。担当者がワーカーを上げて起動し直すときは、先にユーザーに確認する（何が外れたか、試し足りないのか知らないのか、何をどう上げるか）
+- effort とモデルは結果が外れたときだけ、escalation.md に従って上げる。実装者は `opus`・`high` まで確認なしで上げてよく、それでも外れたら止めてユーザーに聞く
 - 自分の文脈が 30 万トークンに近づいたら、段階の区切りで決まったことを `.orca-task/plan.md` に書き足す。文脈が増えるほど前に読んだことの想起が落ちる（Anthropic の context engineering の記事）うえ、要約が入ると細部が消えるため
 
 ### 1. 計画
@@ -118,7 +119,7 @@ worktree・ワーカー・サブエージェントを作る前と、マージの
 
 ### 4. 差分の確認とコミット
 
-1. 実装者の `worker_done` が届いたら（自分で編集したときは検証が通ったら）、`git diff --stat` と、計画の中心になる箇所の差分を読んで計画どおりか確かめる。行単位の細かい確認は次のレビューに任せる。直すものは実装者に `send` で戻す
+1. 実装者の `worker_done` が届いたら（自分で編集したときは検証が通ったら）、`git diff --stat` と、計画の中心になる箇所の差分を読んで計画どおりか確かめる。既存のテストの変更は全部読み、期待値を緩めたり消したりしていれば escalation.md で原因を分ける。行単位の細かい確認は次のレビューに任せる。直すものは実装者に `send` で戻す
 2. 自分でコミットする（commit スキルに従う）。push と PR の作成はレビューの後に行う
 
 ### 5. 差分のレビュー

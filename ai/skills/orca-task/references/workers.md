@@ -25,7 +25,9 @@ orca orchestration worker-start --environment local --worktree current --agent a
 | 実装者 | 当てはまる変更 |
 |---|---|
 | `sonnet`・既定 | 計画どおりにコードを書く、ふつうの変更 |
-| `opus`・既定 | 計画が決まっていても書くのが難しい（アルゴリズム、並行処理、型の込み入った作り替え）。長い履歴を持つ自分より、新しい文脈に書かせるほうが安い |
+| `sonnet`・`low` | 1 つの規則を多くのファイルに当てるだけの変更（改名、import の付け替え）で、間違えれば型検査やテストが落ちるもの |
+| `opus`・既定 | 計画が決まっていても書くのが難しい（アルゴリズム、並行処理、型の込み入った作り替え）。処理の順番や境界まで計画に書けたなら `sonnet`・既定で足りる。長い履歴を持つ自分より、新しい文脈に書かせるほうが安い |
+| `opus`・既定 | 間違えると戻しにくく、テストでも気づきにくい（認証・認可、DB マイグレーション、インフラの破壊的変更）。方針の承認（SKILL.md の「2. 計画の確認とレビュー」）は別に要る |
 
 ```bash
 orca orchestration worker-start --environment local --worktree current --agent claude --model <モデル> [--effort low] --keep-open --task-title 'Implement: <タスク>' --spec-file <依頼文> --json
@@ -38,6 +40,11 @@ orca orchestration worker-start --environment local --worktree current --agent c
 - `.orca-task/plan.md` に従ってコードと文書を変える。コミット、push、PR の作成はしない
 - 計画にない判断が要るとき、計画どおりでは検証が通らないときは、自分で決めずに `ask` で聞いて待つ
 - ほかのエージェントを起動しない
+- 既存のテストの期待値を緩めない、消さない、スキップしない。テストのほうが間違っていると思ったら `ask` で聞く
+- 打ち切りの条件: 次のどちらかに当たったら、それ以上直さずに `worker_done` を失敗（`--outcome failed`）として送る。整形と lint だけの失敗、環境が原因の失敗は数えない
+  - 直したのに、同じテストかビルドが同じ原因で 2 回続けて落ちた
+  - 直して検証する往復が 3 回に達しても通らない
+- 打ち切ったときの報告: 最後に落ちたテスト名とエラーの要点、試したことと直らなかった理由、原因の仮説（推測と分かるように書く）
 - プロジェクトの検証コマンドを通す。まとめて流すコマンド（`pnpm check`、`make test` など）が直列で遅いときは、書き換えを伴わない検査（lint、型検査、ビルド、テスト）を別々のコマンドに分けて並列で流す。一度だけ落ちるテストは再実行して、不安定さか本当の失敗かを報告する
 - 調査や検証のコマンドは短く分け、ファイルの書き換えと検証を 1 つのコマンドにまとめない（長い複合コマンドは許可待ちで止まる）
 - タスクと関係のない問題は直さず、報告に書く
@@ -66,7 +73,7 @@ Antigravity の枠が足りずレビューを出せないときは、ユーザ�
 - 依頼の前提になっている、ユーザーの報告した挙動は、レビューを待たず最初に実物で確かめる
 - **レビュー担当が実機や他実装の挙動を断定したら、その実機があるか確かめて測る。** 手元に入っていることが多く（`nvim --headless -u NONE`、headless Chromium、CLI の `--help`）、数十秒で裏が取れる。測らずに採ると、要らない制限や誤った条件を足すことになる
 
-見落としや判断の誤りがあれば「外れたときの上げ方」に従う（`xhigh` は `high` でも外れたときだけ）。
+見落としや判断の誤りがあれば [escalation.md](escalation.md) の「レビュー担当と担当者」に従う。
 
 ```bash
 orca orchestration worker-start --environment local --worktree current --agent antigravity --model <モデル> [--effort low] --keep-open --task-title 'Review diff: <タスク>' --spec-file <依頼文> --json
@@ -76,15 +83,3 @@ orca orchestration worker-start --environment local --worktree current --agent a
 
 - レビュー担当は、結果を受け取って再レビューが要らないと決めたら `orca orchestration worker-release --dispatch <dispatchId>` で閉じてよい。実装者はレビューの指摘を戻すために、マージまで開いておく
 - マージ後やタスクをやめるとき: `worker_done` 済みは `orca orchestration worker-release --dispatch <dispatchId>`、終わっていないものは `orca orchestration worker-stop --dispatch <dispatchId>`
-
-## 外れたときの上げ方
-
-担当者・実装者・レビュー担当に共通。effort とモデルは、結果が外れたときだけ上げる。
-
-1. まず文脈を疑う。依頼文や計画が曖昧でないか、CLAUDE.md・スキル・範囲の指定が足りているかを直して、同じ設定でやり直す
-2. 試し足りない（ファイルを読み飛ばした、検証しなかった、見直しが甘い）なら、モデルはそのままで effort を 1 段上げる
-3. 知らない（文脈を渡しても間違える、判断を誤る）なら、モデルを上げる。Claude は Sonnet → Opus、Gemini は Helium → Neon。Fable と Carbon は使わない。Opus や Neon でも外れるなら、文脈を見直すかタスクを分ける
-
-- 担当者自身を上げるのは、ユーザーが担当者に頼んだとき
-- 担当者がワーカーを上げて起動し直すときは、先にユーザーに確認する。何が外れたか、試し足りないのか知らないのか、何をどう上げるかを添える
-- `max` は使わず、`xhigh` でも足りないタスクは分ける
