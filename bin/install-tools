@@ -90,6 +90,12 @@ function install_homebrew() {
     NONINTERACTIVE=1 /bin/bash -c "$script" </dev/null
 }
 
+# cargo-binstall fetches a prebuilt jj-cli; both are optional (see the call below).
+function install_cargo_tools() {
+  cargo install cargo-binstall || return 1
+  cargo binstall -y --strategies crate-meta-data jj-cli || return 1
+}
+
 function install_brew_packages() {
   local brew
   if ! find_brew >/dev/null; then
@@ -125,10 +131,17 @@ aqua i -l -a
 export PATH="$HOME/.cargo/bin:$PATH"
 if ! check_command rustc; then
   rustup-init -y
+elif check_command rustup; then
+  # rustup-init runs only on a fresh install, so an existing toolchain would stay
+  # where it was. cargo-binstall then fails to build, since its releases raise the
+  # minimum rustc ("requires rustc 1.100.0 or newer, while the currently active ...").
+  rustup update || echo "WARNING: rustup update failed. The toolchain may be too old for the crates below." >&2
 fi
+# Optional, like Homebrew below: a failure here must not cost the tools from aqua
 if check_command cargo; then
-  cargo install cargo-binstall
-  cargo binstall -y --strategies crate-meta-data jj-cli
+  if ! install_cargo_tools; then
+    echo "WARNING: cargo-binstall or jj-cli failed. See the error above." >&2
+  fi
 fi
 
 # Last and optional, so that a failure of Homebrew never costs the CLI tools
