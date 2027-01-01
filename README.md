@@ -20,6 +20,13 @@ Windows
 Invoke-Expression ((New-Object System.Net.WebClient).DownloadString('https://setup.kmdk.uk/setup.ps1'))
 ```
 
+## 使い方のドキュメント
+
+自作コマンドと管理スクリプトの使い方は [docs/](docs/README.md) にまとめている。
+
+- [docs/commands.md](docs/commands.md): `bin/` のコマンド（`agent-usage`、`gh-activity`、`ghq-get` など）
+- [docs/scripts.md](docs/scripts.md): `scripts/` と `windows/scripts/` のスクリプト（検証、配布、計測）
+
 ## benchmark
 
 ```sh
@@ -46,11 +53,12 @@ Total duration: 0.4139s
 
 - **home**: ホームディレクトリ直下に配置される設定ファイル（dotfiles）。`setup.sh` 等で `$HOME` にシンボリックリンクが作成される設定ファイル群です（例: `.bashrc`, `.vimrc`）。
 - **.config**: XDG Base Directory Specification に準拠した設定ファイル群（例: `nvim`, `fish`, `starship`）。`$HOME/.config` に展開されます。
-- **bin**: 自作スクリプトやユーティリティツール。パスを通すことでコマンドとして更に使用できます。
+- **bin**: 自作スクリプトやユーティリティツール。パスを通すことでコマンドとして更に使用できます。使い方は [docs/commands.md](docs/commands.md)。
 - **ai**: AI エージェント（Claude Code、Antigravity、Codex）に配るルール、スキル、権限の正本。詳しくは [ai/README.md](ai/README.md)。
+- **docs**: `bin` のコマンドと `scripts` のスクリプトの使い方。入口は [docs/README.md](docs/README.md)。
 - **shell**: シェル（Bash/Zsh）の共通設定、エイリアス、関数定義など分散管理されたシェルスクリプト群。
 - **app**: アプリケーションごとの固有設定（例: `iterm2`、`tabby`）。Windows 用の設定とスクリプトは `windows/app` 内の各アプリフォルダに移動しました。
-- **scripts**: このリポジトリ自体の管理やセットアップ、ベンチマークに使用するスクリプト（シェルスクリプト）。Windows 用管理スクリプトは `windows/scripts` に移動しました。
+- **scripts**: このリポジトリ自体の管理やセットアップ、ベンチマークに使用するスクリプト（シェルスクリプト）。使い方は [docs/scripts.md](docs/scripts.md)。Windows 用管理スクリプトは `windows/scripts` に移動しました。
 - **windows**: Windows 環境固有の設定ファイル、アプリケーション設定・スクリプト(`app`)、管理スクリプト(`scripts`)。
 
 ## パッケージマネージャー利用ポリシー
